@@ -11,6 +11,7 @@ import web.taskflow.common.enums.Status;
 import web.taskflow.common.enums.StatusTarefa;
 import web.taskflow.empresa.Empresa;
 import web.taskflow.funcionario.Funcionario;
+import web.taskflow.models.usuario.Usuario;
 import web.taskflow.projeto.Projeto;
 
 import java.io.Serializable;
@@ -82,4 +83,8 @@ public class Tarefa implements Serializable {
     @Enumerated(EnumType.STRING)
     @ToString.Include
     private Status status = Status.ATIVO;
+
+    @OneToOne
+    @JoinColumn(name = "codigo_usuario", referencedColumnName = "codigo")
+    private Usuario usuario;
 }
