@@ -17,10 +17,11 @@ public class LoginController {
     }
 
     @PostMapping("/login-error")
-    public String loginError(String username, Model model) {
+    public String loginError(String username, Model model, HtmxRequest htmxRequest) {
         model.addAttribute("username", username);
         model.addAttribute("notificacaoSA2", new NotificacaoSweetAlert2(
                 "Usuário e/ou senha inválidos.", TipoNotificacaoSweetAlert2.ERROR));
-        return "login :: formulario";
+
+        return htmxRequest.isHtmxRequest() ? "login :: conteudo" : "login";
     }
 }
