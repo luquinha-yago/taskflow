@@ -11,11 +11,11 @@
 
     <!-- Texto e navegação HTMX -->
     <a th:text="${texto}"
-       th:hx-get="${url}"
-       hx-target="#main"
-       hx-push-url="true"
-       class="ml-2 w-full cursor-pointer text-slate-400 transition-colors group-hover:text-white">
+    th:hx-get="${url}"
+    hx-target="#main"
+    hx-push-url="true"
+    class="relative z-10 ml-2 block w-full cursor-pointer py-1 text-slate-400 transition-colors group-hover:text-white">
         Opção
     </a>
-
+    
 </div>
