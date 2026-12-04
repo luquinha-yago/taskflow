@@ -4,22 +4,49 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no" />
 
-    <title layout:title-pattern="$CONTENT_TITLE | Task Flow">
-        Task Flow
-    </title>
+    <title layout:title-pattern="$LAYOUT_TITLE - $CONTENT_TITLE">Taskflow</title>
 
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="shortcut icon" th:href="@{/images/logo.png}" />
+
+    <!-- Estilo Principal -->
+    <link rel="stylesheet" th:href="@{/css/style.css}" />
+
+    <!-- Fonte -->
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css?family=Roboto:regular,bold,italic,thin,light,bolditalic,black,medium&amp;lang=en" />
+
+    <!-- Estilo do SweetAlert2 -->
+    <link rel="stylesheet"
+          th:href="@{/css/vendors/sweetalert2/sweetalert2.min.css}" />
+
+    <!-- Biblioteca HTMX -->
+    <script th:src="@{/js/vendors/htmx/htmx.min.js}" defer></script>
+
+    <meta name="htmx-config" content='{"defaultSwap":"outerHTML"}' />
+
+    <!-- Biblioteca SweetAlert2 -->
+    <script th:src="@{/js/vendors/sweetalert2/sweetalert2.all.min.js}" defer></script>
+
+    <!-- Aplicação Principal: eventos e notificações -->
+    <script th:src="@{/js/app.js}" defer></script>
+
+    <!-- Tokens CSRF -->
+    <meta name="_csrf" th:content="${_csrf?.token}" />
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}" />
 
 </head>
 
-<body class="min-h-screen bg-[#101827] text-white">
+<body class="min-h-screen min-w-full overflow-x-hidden bg-[#101827] text-slate-100 antialiased">
 
     <main layout:fragment="conteudo">
         <!-- Conteúdo da página -->
     </main>
+
+    <!-- Scripts específicos de cada página -->
+    <th:block layout:fragment="scripts"></th:block>
 
 </body>
 </html>

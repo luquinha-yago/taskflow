@@ -36,7 +36,7 @@ public class SecurityConfig {
                 // são recarregados via HTMX tanto no login quanto no logout (quando o usuário
                 // já não está mais autenticado).
                 .requestMatchers("/favicon.ico", "/css/**", "/js/**", "/images/**", "/layout/**", "/components/**", "/",
-                        "/index.html")
+                        "/index.html","/login", "/login-error")
                 .permitAll()
                 // Um usuário autenticado e com o papel ADMIN pode fazer requisições para
                 // essas URLs
@@ -45,7 +45,8 @@ public class SecurityConfig {
                 .requestMatchers("/departamentos/**","/funcionarios/**","/relatorios/**").hasAnyRole("ADMIN","EMPRESA")
                 // .requestMatchers("URL").hasAnyRole("ADMIN", // "USUARIO")
                 // .anyRequest().permitAll()) // Qualquer um pode acessar
-                .anyRequest().authenticated().requestMatchers("/projetos/**","/tarefas/**","/comentarios/**").permitAll()) // Tem que logar para acessar
+                //.requestMatchers("/inicio/**","/projetos/**", "/tarefas/**", "/comentarios/**").authenticated()) // Tem que logar para acessar
+                .anyRequest().authenticated())
                 .formLogin(form -> form
                         // Uma página de login customizada
                         .loginPage("/login")
@@ -53,7 +54,7 @@ public class SecurityConfig {
                         // .defaultSuccessUrl("/index.html").
                         // Porém, com HTMX, usamos o successHandler() customizado abaixo para atualizar
                         // apenas o fragmento #main e avisar o cabeçalho e o menu que o login ocorreu.
-                        .defaultSuccessUrl("/inicio.html")
+                        .defaultSuccessUrl("/inicio")
                         .successHandler(successHandler())
                         // IMPORTANTE (HTMX): Usamos failureForwardUrl (encaminhamento interno via POST)
                         // em vez de failureUrl (redirecionamento 302 via GET) para que o
@@ -77,8 +78,7 @@ public class SecurityConfig {
                         .logoutSuccessHandler((request, response, authentication) -> {
                             if ("true".equals(request.getHeader("HX-Request"))) {
                                 response.addHeader("HX-Trigger", "atualizarAuth");
-                                String hxLocationPayload = "{\"path\":\"/\", \"target\":\"#main\", \"swap\":\"outerHTML\"}";
-                                response.addHeader("HX-Location", hxLocationPayload);
+                                response.addHeader("HX-Redirect", "/");
                                 response.setStatus(HttpServletResponse.SC_OK);
                             } else {
                                 response.sendRedirect("/");
@@ -125,7 +125,7 @@ public class SecurityConfig {
      */
     private AuthenticationSuccessHandler successHandler() {
         return (request, response, authentication) -> {
-            String targetUrl = "/"; // Default para login padrão
+            String targetUrl = "/inicio"; // Default para login padrão
             RequestCache requestCache = new HttpSessionRequestCache();
             SavedRequest savedRequest = requestCache.getRequest(request, response);
             if (savedRequest != null) {
