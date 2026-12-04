@@ -22,6 +22,11 @@ public class UsuarioService {
         usuarioRepository.save(toEntity(form));
     }
 
+    @Transactional 
+    public void salvarUsuarioCriadoPeloSistema(Usuario usuario) {
+        usuarioRepository.save(usuario);
+    }
+
     private Usuario toEntity(UsuarioCreateRequest request) {
         Usuario usuario = new Usuario();
         usuario.setSenha(passwordEncoder.encode(request.senha()));
