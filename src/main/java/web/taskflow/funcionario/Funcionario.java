@@ -11,6 +11,7 @@ import lombok.ToString;
 import web.taskflow.common.enums.Status;
 import web.taskflow.departamento.Departamento;
 import web.taskflow.empresa.Empresa;
+import web.taskflow.models.usuario.Usuario;
 
 @Entity
 @Table(name = "funcionario")
@@ -59,6 +60,10 @@ public class Funcionario implements Serializable {
     @JoinColumn(name = "codigo_departamento")
     private Departamento departamento;
     
+    @OneToOne
+    @JoinColumn(name = "codigo_usuario", referencedColumnName = "codigo")
+    private Usuario usuario;
+
     @Enumerated(EnumType.STRING)
     @ToString.Include
     private Status status = Status.ATIVO;
