@@ -148,9 +148,9 @@ public class SecurityConfig {
     public UserDetailsService userDetailsService(DataSource dataSource) {
         JdbcUserDetailsManager manager = new JdbcUserDetailsManager(dataSource);
         manager.setUsersByUsernameQuery(
-                "select nome_usuario, senha, ativo " + "from usuario " + "where nome_usuario = ?");
-        manager.setAuthoritiesByUsernameQuery("SELECT tab.nome_usuario , papel.nome FROM"
-                + "(SELECT usuario.nome_usuario , usuario.codigo FROM usuario WHERE nome_usuario = ?) as tab "
+                "select login, senha, ativo " + "from usuario " + "where login = ?");
+        manager.setAuthoritiesByUsernameQuery("SELECT tab.login , papel.nome FROM"
+                + "(SELECT usuario.login , usuario.codigo FROM usuario WHERE login = ?) as tab "
                 + " INNER JOIN usuario_papel ON codigo_usuario = tab.codigo "
                 + " INNER JOIN papel ON codigo_papel = papel.codigo;");
         return manager;
