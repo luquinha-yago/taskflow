@@ -6,16 +6,27 @@
         isValidado=true)}">
     </div>
 
-    <div th:replace="~{components/forms :: inputBuscavel(
-        textoLabel='Empresa',
-        nomeAtributo='codigoEmpresa',
-        valorAtributo=*{codigoEmpresa},
-        nomeAtributoTexto='nomeEmpresa',
-        valorAtributoTexto=*{nomeEmpresa},
-        urlBusca='/departamentos/pesquisarempresa',
-        placeholderBusca='Digite ao menos 3 letras...',
-        isValidado=true)}">
-    </div>
+    <th:block sec:authorize="hasAuthority('ROLE_ADMIN')">
+        <div th:replace="~{components/forms :: inputBuscavel(
+            textoLabel='Empresa',
+            nomeAtributo='codigoEmpresa',
+            valorAtributo=*{codigoEmpresa},
+            nomeAtributoTexto='nomeEmpresa',
+            valorAtributoTexto=*{nomeEmpresa},
+            urlBusca='/departamentos/pesquisarempresa',
+            placeholderBusca='Digite ao menos 2 letras...',
+            isValidado=true)}">
+        </div>
+    </th:block>
+    
+    <th:block sec:authorize="hasAuthority('ROLE_EMPRESA')">
+        <div th:replace="~{components/forms :: campoEstatico(
+            textoLabel='Empresa',
+            textoExibicao=*{nomeEmpresa})}">
+        </div>
+        <input type="hidden" th:field="*{codigoEmpresa}" />
+        <input type="hidden" th:field="*{nomeEmpresa}" />
+    </th:block>
 
     <div th:replace="~{components/forms :: inputBuscavel(
         textoLabel='Funcionário Coordenador',
@@ -24,7 +35,7 @@
         nomeAtributoTexto='nomeFuncionarioCoordenador',
         valorAtributoTexto=*{nomeFuncionarioCoordenador},
         urlBusca='/departamentos/pesquisarfuncionario',
-        placeholderBusca='Digite ao menos 3 letras...',
+        placeholderBusca='Digite ao menos 2 letras...',
         isValidado=true)}">
     </div>
 
