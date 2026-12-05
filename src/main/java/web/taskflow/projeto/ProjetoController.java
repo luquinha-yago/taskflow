@@ -68,6 +68,7 @@ public class ProjetoController {
     @PostMapping
     public String cadastrar(@Valid ProjetoCreateRequest form,
                             BindingResult resultado,
+                            Model model,
                             RedirectAttributes redirect,
                             HtmxRequest htmxRequest) {
         if (resultado.hasErrors()) {
@@ -79,6 +80,8 @@ public class ProjetoController {
             for (ObjectError erro : resultado.getGlobalErrors()) {
                 log.info("{}", erro);
             }
+            model.addAttribute("statusProjetos", StatusProjeto.values());
+            model.addAttribute("prioridades", Prioridade.values());
             return htmxRequest.isHtmxRequest() ? "projetos/create :: formulario" : "projetos/create";
         } else {
             projetoService.salvar(form);
@@ -137,6 +140,8 @@ public class ProjetoController {
                 log.info("{}", erro);
             }
             model.addAttribute("codigo", codigo);
+            model.addAttribute("statusProjetos", StatusProjeto.values());
+            model.addAttribute("prioridades", Prioridade.values());
             return htmxRequest.isHtmxRequest() ? "projetos/edit :: formulario" : "projetos/edit";
         } else {
             projetoService.atualizar(codigo, request);
