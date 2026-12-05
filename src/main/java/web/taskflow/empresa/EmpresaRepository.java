@@ -10,5 +10,5 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long>,
         JpaSpecificationExecutor<Empresa> {
     public Optional<Empresa> findByCodigoAndStatus(Long codigo, Status status);
     public List<Empresa> findTop10ByNomeFantasiaContainingIgnoreCaseAndStatusOrderByNomeFantasiaAsc(String nomeFantasia, Status status);
-    Optional<Empresa> findByUsuarioLogin(String login);
+    public Optional<Empresa> findByUsuarioLogin(String login);
 }
