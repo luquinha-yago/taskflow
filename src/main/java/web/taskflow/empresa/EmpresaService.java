@@ -66,6 +66,12 @@ public class EmpresaService {
             .toList();
     }
 
+    public EmpresaResponse buscarEmpresaDoUsuarioLogado(String login) {
+        Empresa empresa = empresaRepository.findByUsuarioLogin(login)
+        .orElseThrow(() -> new EntidadeNaoEncontradaException("Empresa não encontrada"));
+        return toResponse(empresa);
+    }
+
     public EmpresaUpdateRequest buscarParaEdicao(Long codigo) {
         Empresa empresa = empresaRepository.findByCodigoAndStatus(codigo, Status.ATIVO)
         .orElseThrow(() -> new EntidadeNaoEncontradaException("Empresa não encontrada"));
