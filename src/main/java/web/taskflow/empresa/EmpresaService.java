@@ -12,6 +12,7 @@ import web.taskflow.empresa.dto.EmpresaCreateRequest;
 import web.taskflow.empresa.dto.EmpresaResponse;
 import web.taskflow.empresa.dto.EmpresaSearchRequest;
 import web.taskflow.empresa.dto.EmpresaUpdateRequest;
+import web.taskflow.models.usuario.Usuario;
 
 @Service
 @Transactional(readOnly = true)
@@ -24,8 +25,8 @@ public class EmpresaService {
     }
 
     @Transactional
-    public void salvar(EmpresaCreateRequest form) {
-        empresaRepository.save(toEntity(form));
+    public void salvar(EmpresaCreateRequest form, Usuario usuario) {
+        empresaRepository.save(toEntity(form,usuario));
     }
 
     public Page<EmpresaResponse> pesquisar(
@@ -92,7 +93,7 @@ public class EmpresaService {
         empresaRepository.save(empresa);
     }
 
-    private Empresa toEntity(EmpresaCreateRequest request) {
+    private Empresa toEntity(EmpresaCreateRequest request,Usuario usuario) {
         Empresa empresa = new Empresa();
         empresa.setRazaoSocial(request.razaoSocial());
         empresa.setNomeFantasia(request.nomeFantasia());
@@ -101,6 +102,7 @@ public class EmpresaService {
         empresa.setTelefone(request.telefone());
         empresa.setEndereco(request.endereco());
         empresa.setDataCadastro(LocalDate.now());
+        empresa.setUsuario(usuario);
         return empresa;
     }
 

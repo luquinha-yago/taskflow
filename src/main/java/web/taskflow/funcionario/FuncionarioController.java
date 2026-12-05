@@ -33,6 +33,9 @@ import web.taskflow.funcionario.dto.FuncionarioCreateRequest;
 import web.taskflow.funcionario.dto.FuncionarioResponse;
 import web.taskflow.funcionario.dto.FuncionarioSearchRequest;
 import web.taskflow.funcionario.dto.FuncionarioUpdateRequest;
+import web.taskflow.models.papel.PapelRepository;
+import web.taskflow.models.usuario.Usuario;
+import web.taskflow.models.usuario.UsuarioService;
 
 @Slf4j
 @Controller
@@ -42,13 +45,19 @@ public class FuncionarioController {
     private final FuncionarioService funcionarioService;
     private final EmpresaService empresaService;
     private final DepartamentoService departamentoService;
+    private final UsuarioService usuarioService;
+    private final PapelRepository papelRepository;
 
     public FuncionarioController(FuncionarioService funcionarioService,
                                  EmpresaService empresaService,
-                                 DepartamentoService departamentoService){
+                                 DepartamentoService departamentoService,
+                                 UsuarioService usuarioService,
+                                 PapelRepository papelRepository){
         this.funcionarioService = funcionarioService;
         this.empresaService = empresaService;
         this.departamentoService = departamentoService;
+        this.usuarioService = usuarioService;
+        this.papelRepository = papelRepository;
     }
 
     @GetMapping("/cadastrar")
@@ -73,7 +82,15 @@ public class FuncionarioController {
             }
             return htmxRequest.isHtmxRequest() ? "funcionarios/create :: formulario" : "funcionarios/create";
         } else {
-            funcionarioService.salvar(form);
+            Usuario usuario = new Usuario();
+            usuario.setLogin(form.cpf());
+            usuario.setNomeUsuario(form.nome());
+            usuario.setSenha("{argon2}$argon2id$v=19$m=65536,t=20,p=1$dHsDQrz/yx+HqNPeWPLikg$UettLkQqXiYhfYP4QtP+g/7+9CjsSWmty0GurAbjFNw");
+            usuario.adicionarPapel(papelRepository.findByNome("ROLE_FUNCIONARIO"));
+            usuario.setAtivo(true);
+            usuarioService.salvarUsuarioCriadoPeloSistema(usuario);
+
+            funcionarioService.salvar(form,usuario);
 
             redirect.addFlashAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("Funcionário salvo com sucesso!",

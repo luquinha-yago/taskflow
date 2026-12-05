@@ -42,6 +42,9 @@ public class Usuario implements Serializable {
     
 	private String senha;
 
+	@ToString.Include
+	private String login;
+
 	@Column(name = "nome_usuario")
 	@ToString.Include
 	private String nomeUsuario;

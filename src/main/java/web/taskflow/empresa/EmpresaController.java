@@ -28,6 +28,9 @@ import web.taskflow.empresa.dto.EmpresaCreateRequest;
 import web.taskflow.empresa.dto.EmpresaResponse;
 import web.taskflow.empresa.dto.EmpresaSearchRequest;
 import web.taskflow.empresa.dto.EmpresaUpdateRequest;
+import web.taskflow.models.papel.PapelRepository;
+import web.taskflow.models.usuario.Usuario;
+import web.taskflow.models.usuario.UsuarioService;
 
 @Slf4j
 @Controller
@@ -35,9 +38,15 @@ import web.taskflow.empresa.dto.EmpresaUpdateRequest;
 public class EmpresaController {
 
     private final EmpresaService empresaService;
+    private final UsuarioService usuarioService;
+    private final PapelRepository papelRepository;
 
-    public EmpresaController (EmpresaService empresaService) {
+    public EmpresaController (EmpresaService empresaService,
+                              UsuarioService usuarioService,
+                              PapelRepository papelRepository) {
         this.empresaService = empresaService;
+        this.usuarioService = usuarioService;
+        this.papelRepository = papelRepository;
     }
 
     @GetMapping("/cadastrar")
@@ -62,7 +71,15 @@ public class EmpresaController {
             }
             return htmxRequest.isHtmxRequest() ? "empresas/create :: formulario" : "empresas/create";
         } else {
-            empresaService.salvar(form);
+            Usuario usuario = new Usuario();
+            usuario.setLogin(form.cnpj());
+            usuario.setNomeUsuario(form.nomeFantasia());
+            usuario.setSenha("{argon2}$argon2id$v=19$m=65536,t=20,p=1$dHsDQrz/yx+HqNPeWPLikg$UettLkQqXiYhfYP4QtP+g/7+9CjsSWmty0GurAbjFNw");
+            usuario.adicionarPapel(papelRepository.findByNome("ROLE_EMPRESA"));
+            usuario.setAtivo(true);
+            usuarioService.salvarUsuarioCriadoPeloSistema(usuario);
+
+            empresaService.salvar(form,usuario);
 
             redirect.addFlashAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("Empresas criada com sucesso!",

@@ -11,5 +11,5 @@ public interface FuncionarioRepository
                 extends JpaRepository<Funcionario, Long>, JpaSpecificationExecutor<Funcionario> {
         public Optional<Funcionario> findByCodigoAndStatus(Long codigo, Status status);
         public List<Funcionario> findTop10ByNomeContainingIgnoreCaseAndStatusOrderByNomeAsc(String nome, Status status);
-        Optional<Empresa> findByUsuarioLogin(String usuarioLogin);
+        Optional<Empresa> findByUsuarioLogin(String login);
 }
