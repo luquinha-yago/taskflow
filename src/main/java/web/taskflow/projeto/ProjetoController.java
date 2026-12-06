@@ -31,6 +31,7 @@ import web.taskflow.core.web.notification.TipoNotificacaoSweetAlert2;
 import web.taskflow.core.web.pagination.PageWrapper;
 import web.taskflow.departamento.DepartamentoService;
 import web.taskflow.departamento.dto.DepartamentoResponse;
+import web.taskflow.empresa.EmpresaService;
 import web.taskflow.projeto.dto.ProjetoCreateRequest;
 import web.taskflow.projeto.dto.ProjetoResponse;
 import web.taskflow.projeto.dto.ProjetoSearchRequest;
@@ -47,14 +48,17 @@ public class ProjetoController {
     private final ProjetoService projetoService;
     private final DepartamentoService departamentoService;
     private final TarefaService tarefaService;
+    private final EmpresaService empresaService;
 
     public ProjetoController(ProjetoService projetoService,
                              DepartamentoService departamentoService,
-                             TarefaService tarefaService
+                             TarefaService tarefaService,
+                             EmpresaService empresaService
     ) {
         this.projetoService = projetoService;
         this.departamentoService = departamentoService;
         this.tarefaService = tarefaService;
+        this.empresaService = empresaService;
     }
 
     @GetMapping("/cadastrar")
@@ -206,8 +210,27 @@ public class ProjetoController {
     }
 
     @GetMapping("/pesquisardepartamento")
-    public String pesquisarDepartamento(String termoBusca, Model model) {
-        List<DepartamentoResponse> departamento = departamentoService.buscarPeloNome(termoBusca);
+    public String pesquisarDepartamento(String termoBusca,
+                                        Authentication authentication,
+                                        Model model) {
+        // Usado no formulário de projeto (ADMIN/EMPRESA) e no filtro da listagem (todos os papéis)
+        List<DepartamentoResponse> departamento = List.of();
+        // As autoridades vêm da tabela papel com o prefixo "ROLE_" (ROLE_ADMIN, ROLE_EMPRESA...)
+        boolean isAdmin = ControleAcesso.isAdmin(authentication);
+        if (!isAdmin) {
+            /*
+            empresaService.buscarEmpresaPeloUsarioLogado(authentication.getName());
+            departamento = departamentoService.buscarPeloNome();
+            TODO(Mudar departamentoRepository e departamentoService para aceitar o login, para as
+             consultas serem pelo login também)
+            TODO(Para ROLE_FUNCIONARIO a empresa é a do funcionário logado, então a busca deve
+             considerar tanto empresa.usuario.login quanto funcionario.usuario.login, ex.:
+             departamentoService.buscarPeloNomeEUsuarioLogado(termoBusca, authentication.getName()))
+            */
+        }
+        else{
+            departamento = departamentoService.buscarPeloNome(termoBusca);
+        }
         log.debug("Departamentos buscados: {}", departamento);
         model.addAttribute("departamentos", departamento);
         return "departamentos/list_li :: lista";
