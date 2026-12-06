@@ -33,6 +33,7 @@ import web.taskflow.common.enums.StatusTarefa;
 import web.taskflow.core.web.notification.NotificacaoSweetAlert2;
 import web.taskflow.core.web.notification.TipoNotificacaoSweetAlert2;
 import web.taskflow.core.web.pagination.PageWrapper;
+import web.taskflow.empresa.EmpresaService;
 import web.taskflow.funcionario.FuncionarioService;
 import web.taskflow.funcionario.dto.FuncionarioResponse;
 import web.taskflow.projeto.ControleAcesso;
@@ -51,16 +52,19 @@ public class TarefaController {
     private final ProjetoService projetoService;
     private final FuncionarioService funcionarioService;
     private final ComentarioService comentarioService;
+    private final EmpresaService empresaService;
 
     public TarefaController(TarefaService tarefaService,
                             ProjetoService projetoService,
                             FuncionarioService funcionarioService,
-                            ComentarioService comentarioService
+                            ComentarioService comentarioService,
+                            EmpresaService empresaService
     ) {
         this.tarefaService = tarefaService;
         this.projetoService = projetoService;
         this.funcionarioService = funcionarioService;
         this.comentarioService = comentarioService;
+        this.empresaService = empresaService;
     }
 
     @GetMapping("/cadastrar")
@@ -212,18 +216,15 @@ public class TarefaController {
     public String pesquisarFuncionario(String termoBusca,
                                        Authentication authentication,
                                        Model model) {
-        List<FuncionarioResponse> funcionarios = List.of();
-        if (!ControleAcesso.isAdmin(authentication)) {
-            /*
-            funcionarios = funcionarioService.buscarPeloNomeEUsuarioLogado(termoBusca, authentication.getName());
-            TODO(Mudar funcionarioRepository e funcionarioService para buscar somente os funcionários
-             da empresa do usuário logado: empresa.usuario.login = login (ROLE_EMPRESA) ou a mesma
-             empresa do funcionário logado, funcionario.usuario.login = login (ROLE_FUNCIONARIO))
-            Obs.: mesmo sem essa busca, o TarefaService já recusa um responsável de outra empresa.
-            */
-        }
-        else {
+        // ADMIN busca em todas as empresas; EMPRESA e FUNCIONARIO somente na própria empresa.
+        // Mesmo assim, o TarefaService recusa um responsável de outra empresa que não a do projeto.
+        List<FuncionarioResponse> funcionarios;
+        if (ControleAcesso.isAdmin(authentication)) {
             funcionarios = funcionarioService.buscarPeloNome(termoBusca);
+        } else {
+            funcionarios = empresaService.buscarCodigoEmpresaDoUsuarioLogado(authentication.getName())
+                    .map(codigoEmpresa -> funcionarioService.buscarPeloNomeEEmpresa(termoBusca, codigoEmpresa))
+                    .orElse(List.of());
         }
         log.debug("Funcionários buscados: {}", funcionarios);
         model.addAttribute("funcionarios", funcionarios);
