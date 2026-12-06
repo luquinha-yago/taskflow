@@ -35,6 +35,7 @@ import web.taskflow.core.web.notification.TipoNotificacaoSweetAlert2;
 import web.taskflow.core.web.pagination.PageWrapper;
 import web.taskflow.funcionario.FuncionarioService;
 import web.taskflow.funcionario.dto.FuncionarioResponse;
+import web.taskflow.projeto.ControleAcesso;
 import web.taskflow.projeto.ProjetoService;
 import web.taskflow.projeto.dto.ProjetoResponse;
 import web.taskflow.tarefa.dto.TarefaCreateRequest;
@@ -85,6 +86,7 @@ public class TarefaController {
                             BindingResult resultado,
                             Model model,
                             RedirectAttributes redirect,
+                            Authentication authentication,
                             HtmxRequest htmxRequest) {
         if (resultado.hasErrors()) {
             log.info("A tarefa para cadastrar não é válida.");
@@ -98,7 +100,7 @@ public class TarefaController {
             adicionarOpcoes(model);
             return htmxRequest.isHtmxRequest() ? "tarefas/create :: formulario" : "tarefas/create";
         } else {
-            tarefaService.salvar(form);
+            tarefaService.salvar(form, authentication);
             redirect.addFlashAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("Tarefa criada com sucesso!",
                             TipoNotificacaoSweetAlert2.SUCCESS, 4000));
@@ -116,9 +118,10 @@ public class TarefaController {
             Pageable pageable,
             Model model,
             HttpServletRequest request,
+            Authentication authentication,
             HtmxRequest htmxRequest) {
 
-        TarefaResponse tarefa = tarefaService.buscarParaVisualizar(codigo);
+        TarefaResponse tarefa = tarefaService.buscarParaVisualizar(codigo, authentication);
         ComentarioSearchRequest filtroComentarios = new ComentarioSearchRequest(
             filtro.dataHoraRegistroInicial(),
             filtro.dataHoraRegistroFinal(),
@@ -150,8 +153,9 @@ public class TarefaController {
 
     @GetMapping("/{codigo}/editar")
     public String abrirEditar(@PathVariable("codigo") Long codigo, Model model,
+                              Authentication authentication,
                               HtmxRequest htmxRequest) {
-        TarefaUpdateRequest request = tarefaService.buscarParaEdicao(codigo);
+        TarefaUpdateRequest request = tarefaService.buscarParaEdicao(codigo, authentication);
         model.addAttribute("tarefaUpdateRequest", request);
         model.addAttribute("codigo", codigo);
         adicionarOpcoes(model);
@@ -164,6 +168,7 @@ public class TarefaController {
                          BindingResult resultado,
                          Model model,
                          RedirectAttributes redirect,
+                         Authentication authentication,
                          HtmxRequest htmxRequest) {
         if (resultado.hasErrors()) {
             log.info("A tarefa recebida para editar não é válida.");
@@ -178,7 +183,7 @@ public class TarefaController {
             adicionarOpcoes(model);
             return htmxRequest.isHtmxRequest() ? "tarefas/edit :: formulario" : "tarefas/edit";
         } else {
-            tarefaService.atualizar(codigo, request);
+            tarefaService.atualizar(codigo, request, authentication);
             redirect.addFlashAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("Tarefa alterada com sucesso!",
                             TipoNotificacaoSweetAlert2.SUCCESS, 4000));
@@ -190,8 +195,11 @@ public class TarefaController {
     @DeleteMapping("/{codigo}")
     public String remover(@PathVariable("codigo") Long codigo,
                           RedirectAttributes redirect,
+                          Authentication authentication,
                           HtmxRequest htmxRequest) {
-        Long codigoProjeto = tarefaService.remover(codigo);
+        // Somente ADMIN e EMPRESA removem tarefas; o funcionário apenas cria e edita
+        ControleAcesso.exigirPapel(authentication, ControleAcesso.ADMIN, ControleAcesso.EMPRESA);
+        Long codigoProjeto = tarefaService.remover(codigo, authentication);
         redirect.addFlashAttribute("notificacaoSA2",
                 new NotificacaoSweetAlert2("Tarefa removida com sucesso!",
                         TipoNotificacaoSweetAlert2.SUCCESS, 4000));
@@ -200,8 +208,22 @@ public class TarefaController {
     }
 
     @GetMapping("/pesquisarfuncionario")
-    public String pesquisarFuncionario(String termoBusca, Model model) {
-        List<FuncionarioResponse> funcionarios = funcionarioService.buscarPeloNome(termoBusca);
+    public String pesquisarFuncionario(String termoBusca,
+                                       Authentication authentication,
+                                       Model model) {
+        List<FuncionarioResponse> funcionarios = List.of();
+        if (!ControleAcesso.isAdmin(authentication)) {
+            /*
+            funcionarios = funcionarioService.buscarPeloNomeEUsuarioLogado(termoBusca, authentication.getName());
+            TODO(Mudar funcionarioRepository e funcionarioService para buscar somente os funcionários
+             da empresa do usuário logado: empresa.usuario.login = login (ROLE_EMPRESA) ou a mesma
+             empresa do funcionário logado, funcionario.usuario.login = login (ROLE_FUNCIONARIO))
+            Obs.: mesmo sem essa busca, o TarefaService já recusa um responsável de outra empresa.
+            */
+        }
+        else {
+            funcionarios = funcionarioService.buscarPeloNome(termoBusca);
+        }
         log.debug("Funcionários buscados: {}", funcionarios);
         model.addAttribute("funcionarios", funcionarios);
         return "funcionarios/list_li :: lista";

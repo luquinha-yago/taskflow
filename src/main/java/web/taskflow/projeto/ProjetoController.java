@@ -198,7 +198,7 @@ public class ProjetoController {
                 codigo, projeto.nome(),
                 filtro.codigoFuncionarioResponsavel(), filtro.nomeFuncionarioResponsavel());
 
-        Page<TarefaResponse> tarefas = tarefaService.pesquisar(filtroTarefas, pageable);
+        Page<TarefaResponse> tarefas = tarefaService.pesquisar(filtroTarefas, pageable, authentication);
         log.info("Tarefas do projeto {}: {}", codigo, tarefas.getContent());
 
         model.addAttribute("projeto", projeto);

@@ -5,18 +5,48 @@ import java.util.List;
 import java.util.Locale;
 
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.Authentication;
 
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import web.taskflow.common.enums.Status;
+import web.taskflow.departamento.Departamento_;
 import web.taskflow.funcionario.Funcionario;
 import web.taskflow.funcionario.Funcionario_;
+import web.taskflow.projeto.ControleAcesso;
 import web.taskflow.projeto.Projeto;
 import web.taskflow.projeto.Projeto_;
 import web.taskflow.tarefa.dto.TarefaSearchRequest;
 
 public class TarefaSpecifications {
+
+    private TarefaSpecifications() {
+    }
+
+    /**
+     * Restringe as tarefas às da empresa do usuário logado.
+     * A empresa é obtida pelo projeto (tarefa -> projeto -> departamento -> empresa),
+     * que é a fonte de verdade. O ADMIN vê todas.
+     */
+    public static Specification<Tarefa> acessivelPor(Authentication autenticacao) {
+        return (root, query, criteriaBuilder) -> ControleAcesso.empresaAcessivel(
+                root.get(Tarefa_.projeto)
+                        .get(Projeto_.departamento)
+                        .get(Departamento_.empresa),
+                query,
+                criteriaBuilder,
+                autenticacao
+        );
+    }
+
+    /** Tarefa ativa com o código informado. */
+    public static Specification<Tarefa> ativaComCodigo(Long codigo) {
+        return (root, query, criteriaBuilder) -> criteriaBuilder.and(
+                criteriaBuilder.equal(root.get(Tarefa_.codigo), codigo),
+                criteriaBuilder.equal(root.get(Tarefa_.status), Status.ATIVO)
+        );
+    }
 
     public static Specification<Tarefa> comFiltros(
             TarefaSearchRequest filtro) {
