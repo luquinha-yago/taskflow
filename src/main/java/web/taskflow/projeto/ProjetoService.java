@@ -63,7 +63,7 @@ public class ProjetoService {
         Projeto projeto = buscarProjetoAcessivel(codigo, autenticacao);
         projeto.setNome(request.nome());
         projeto.setDescricao(request.descricao());
-        projeto.setDataCriacao(LocalDate.now());
+        // A data de criação não muda na edição
         projeto.setDataInicio(request.dataInicio());
         projeto.setDataFim(request.dataFim());
         projeto.setStatusProjeto(request.statusProjeto());
@@ -100,6 +100,9 @@ public class ProjetoService {
      * (por exemplo, alterando o código do departamento na requisição).
      */
     private Departamento buscarDepartamentoAcessivel(Long codigoDepartamento, Authentication autenticacao) {
+        if (codigoDepartamento == null) {
+            throw new EntidadeNaoEncontradaException("Departamento não encontrado.");
+        }
         Departamento departamento = departamentoRepository.findByCodigoAndStatus(codigoDepartamento, Status.ATIVO)
                 .orElseThrow(() -> new EntidadeNaoEncontradaException("Departamento não encontrado."));
         if (!ControleAcesso.isEmpresaDoUsuario(departamento.getEmpresa(), autenticacao)) {
