@@ -216,7 +216,15 @@ public class ProjetoController {
                 codigo, projeto.nome(),
                 filtro.codigoFuncionarioResponsavel(), filtro.nomeFuncionarioResponsavel());
 
-        Page<TarefaResponse> tarefas = tarefaService.pesquisar(filtroTarefas, pageable, authentication);
+        Page<TarefaResponse> tarefas;
+        if (filtroTarefas.possuiPeriodoInvalido()) {
+            tarefas = Page.empty(pageable);
+            model.addAttribute("notificacaoSA2",
+                    new NotificacaoSweetAlert2("A data inicial não pode ser posterior à data final.",
+                            TipoNotificacaoSweetAlert2.WARNING, 4000));
+        } else {
+            tarefas = tarefaService.pesquisar(filtroTarefas, pageable, authentication);
+        }
         log.info("Tarefas do projeto {}: {}", codigo, tarefas.getContent());
 
         model.addAttribute("projeto", projeto);

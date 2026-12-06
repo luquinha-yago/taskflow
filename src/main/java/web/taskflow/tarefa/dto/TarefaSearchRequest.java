@@ -34,4 +34,14 @@ public record TarefaSearchRequest(
             && dataConclusaoInicial == null
             && dataConclusaoFinal == null;
     }
+
+    /** Indica se alguma data inicial do filtro é posterior à data final correspondente. */
+    public boolean possuiPeriodoInvalido() {
+        return (dataCriacaoInicial != null && dataCriacaoFinal != null
+                    && dataCriacaoInicial.isAfter(dataCriacaoFinal))
+            || (dataPrazoInicial != null && dataPrazoFinal != null
+                    && dataPrazoInicial.isAfter(dataPrazoFinal))
+            || (dataConclusaoInicial != null && dataConclusaoFinal != null
+                    && dataConclusaoInicial.isAfter(dataConclusaoFinal));
+    }
 }
