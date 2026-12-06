@@ -84,11 +84,14 @@
 
     <div x-show="open" x-cloak x-transition class="ml-5 mt-1 space-y-1 border-l border-slate-700 pl-4">
 
-      <th:block th:replace="~{components/menu-item-option :: menu-item-option(
-        'Cadastrar',
-        @{/projetos/cadastrar},
-        ~{::#cadastrar-projeto-icon}
-    )}"></th:block>
+      <!-- Somente ADMIN e EMPRESA cadastram projetos -->
+      <th:block sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_EMPRESA')">
+        <th:block th:replace="~{components/menu-item-option :: menu-item-option(
+          'Cadastrar',
+          @{/projetos/cadastrar},
+          ~{::#cadastrar-projeto-icon}
+      )}"></th:block>
+      </th:block>
 
       <th:block th:replace="~{components/menu-item-option :: menu-item-option(
         'Ver projetos',

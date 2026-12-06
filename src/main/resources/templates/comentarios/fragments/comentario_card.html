@@ -50,8 +50,9 @@
 
             </div>
 
-            <!-- Ações de visualização -->
-            <div x-show="!editando"
+            <!-- Ações de visualização: ADMIN, EMPRESA ou o funcionário autor -->
+            <div th:if="${comentario.podeAlterar}"
+                 x-show="!editando"
                  class="flex items-center gap-2">
 
                 <!-- Editar -->
@@ -118,7 +119,8 @@
         </p>
 
         <!-- Modo de edição -->
-        <form x-show="editando"
+        <form th:if="${comentario.podeAlterar}"
+            x-show="editando"
             x-cloak
             th:hx-put="@{/comentarios/{codigo}(codigo=${comentario.codigo})}"
             th:attr="hx-target=|#comentario-${comentario.codigo}|"

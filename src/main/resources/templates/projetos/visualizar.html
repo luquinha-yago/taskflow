@@ -68,7 +68,9 @@
 
             </div>
 
-            <div class="flex items-center gap-2">
+            <!-- Somente ADMIN e EMPRESA editam o projeto -->
+            <div class="flex items-center gap-2"
+                 sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_EMPRESA')">
 
                 <a th:href="@{/projetos/{codigo}/editar(codigo=${projeto.codigo})}"
                    class="inline-flex items-center gap-2 rounded-lg
