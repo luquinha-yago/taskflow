@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.SortDefault;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -65,8 +66,9 @@ public class TarefaController {
     public String abrirFormulario(@RequestParam("codigoProjeto") Long codigoProjeto,
                                   @RequestParam(value = "statusTarefa", required = false) StatusTarefa statusTarefa,
                                   Model model,
+                                  Authentication authentication,
                                   HtmxRequest htmxRequest) {
-        ProjetoResponse projeto = projetoService.buscarParaVisualizar(codigoProjeto);
+        ProjetoResponse projeto = projetoService.buscarParaVisualizar(codigoProjeto, authentication);
         TarefaCreateRequest request = new TarefaCreateRequest(
                 null, null, null, null,
                 statusTarefa != null ? statusTarefa : StatusTarefa.A_FAZER,

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.Authentication;
 
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
@@ -15,6 +16,30 @@ import web.taskflow.departamento.Departamento_;
 import web.taskflow.projeto.dto.ProjetoSearchRequest;
 
 public class ProjetoSpecifications {
+
+    private ProjetoSpecifications() {
+    }
+
+    /**
+     * Restringe os projetos aos da empresa do usuário logado
+     * (projeto -> departamento -> empresa). O ADMIN vê todos.
+     */
+    public static Specification<Projeto> acessivelPor(Authentication autenticacao) {
+        return (root, query, criteriaBuilder) -> ControleAcesso.empresaAcessivel(
+                root.get(Projeto_.departamento).get(Departamento_.empresa),
+                query,
+                criteriaBuilder,
+                autenticacao
+        );
+    }
+
+    /** Projeto ativo com o código informado. */
+    public static Specification<Projeto> ativoComCodigo(Long codigo) {
+        return (root, query, criteriaBuilder) -> criteriaBuilder.and(
+                criteriaBuilder.equal(root.get(Projeto_.codigo), codigo),
+                criteriaBuilder.equal(root.get(Projeto_.status), Status.ATIVO)
+        );
+    }
 
     public static Specification<Projeto> comFiltros(
             ProjetoSearchRequest filtro) {

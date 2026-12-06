@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.SortDefault;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -59,7 +60,9 @@ public class ProjetoController {
     @GetMapping("/cadastrar")
     public String abrirFormulario(ProjetoCreateRequest request,
                                   Model model,
+                                  Authentication authentication,
                                   HtmxRequest htmxRequest) {
+        ControleAcesso.exigirPapel(authentication, ControleAcesso.ADMIN, ControleAcesso.EMPRESA);
         model.addAttribute("statusProjetos", StatusProjeto.values());
         model.addAttribute("prioridades", Prioridade.values());
         return htmxRequest.isHtmxRequest() ? "projetos/create :: formulario" : "projetos/create";
@@ -70,7 +73,9 @@ public class ProjetoController {
                             BindingResult resultado,
                             Model model,
                             RedirectAttributes redirect,
+                            Authentication authentication,
                             HtmxRequest htmxRequest) {
+        ControleAcesso.exigirPapel(authentication, ControleAcesso.ADMIN, ControleAcesso.EMPRESA);
         if (resultado.hasErrors()) {
             log.info("O projeto para cadastrar não é válido.");
             log.info("Erros encontrados:");
@@ -84,7 +89,7 @@ public class ProjetoController {
             model.addAttribute("prioridades", Prioridade.values());
             return htmxRequest.isHtmxRequest() ? "projetos/create :: formulario" : "projetos/create";
         } else {
-            projetoService.salvar(form);
+            projetoService.salvar(form, authentication);
             redirect.addFlashAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("Projeto criado com sucesso!",
                             TipoNotificacaoSweetAlert2.SUCCESS, 4000));
@@ -97,8 +102,9 @@ public class ProjetoController {
     public String pesquisar(ProjetoSearchRequest form, Model model,
                             @PageableDefault(size = 7) @SortDefault(sort = "codigo", direction = Sort.Direction.ASC) Pageable pageable,
                             HttpServletRequest request,
+                            Authentication authentication,
                             HtmxRequest htmxRequest) {
-        Page<ProjetoResponse> pagina = projetoService.pesquisar(form, pageable);
+        Page<ProjetoResponse> pagina = projetoService.pesquisar(form, pageable, authentication);
         log.info("Projetos pesquisados: {}", pagina.getContent());
         if (pagina.getContent().isEmpty()) {
             model.addAttribute("notificacaoSA2",
@@ -114,8 +120,10 @@ public class ProjetoController {
 
     @GetMapping("/{codigo}/editar")
     public String abrirEditar(@PathVariable("codigo") Long codigo, Model model,
+                              Authentication authentication,
                               HtmxRequest htmxRequest) {
-        ProjetoUpdateRequest request = projetoService.buscarParaEdicao(codigo);
+        ControleAcesso.exigirPapel(authentication, ControleAcesso.ADMIN, ControleAcesso.EMPRESA);
+        ProjetoUpdateRequest request = projetoService.buscarParaEdicao(codigo, authentication);
         model.addAttribute("projetoUpdateRequest", request);
         model.addAttribute("codigo", codigo);
         model.addAttribute("statusProjetos", StatusProjeto.values());
@@ -129,7 +137,9 @@ public class ProjetoController {
                          BindingResult resultado,
                          Model model,
                          RedirectAttributes redirect,
+                         Authentication authentication,
                          HtmxRequest htmxRequest) {
+        ControleAcesso.exigirPapel(authentication, ControleAcesso.ADMIN, ControleAcesso.EMPRESA);
         if (resultado.hasErrors()) {
             log.info("O projeto recebido para editar não é válido.");
             log.info("Erros encontrados:");
@@ -144,7 +154,7 @@ public class ProjetoController {
             model.addAttribute("prioridades", Prioridade.values());
             return htmxRequest.isHtmxRequest() ? "projetos/edit :: formulario" : "projetos/edit";
         } else {
-            projetoService.atualizar(codigo, request);
+            projetoService.atualizar(codigo, request, authentication);
             redirect.addFlashAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("Projeto alterado com sucesso!",
                             TipoNotificacaoSweetAlert2.SUCCESS, 4000));
@@ -155,8 +165,10 @@ public class ProjetoController {
     @DeleteMapping("/{codigo}")
     public String remover(@PathVariable("codigo") Long codigo,
                           RedirectAttributes redirect,
+                          Authentication authentication,
                           HtmxRequest htmxRequest) {
-        projetoService.remover(codigo);
+        ControleAcesso.exigirPapel(authentication, ControleAcesso.ADMIN, ControleAcesso.EMPRESA);
+        projetoService.remover(codigo, authentication);
         redirect.addFlashAttribute("notificacaoSA2",
                 new NotificacaoSweetAlert2("Projeto removido com sucesso!",
                         TipoNotificacaoSweetAlert2.SUCCESS, 4000));
@@ -168,8 +180,9 @@ public class ProjetoController {
                               TarefaSearchRequest filtro, Model model,
                               @PageableDefault(size = 40) @SortDefault(sort = "dataPrazo", direction = Sort.Direction.ASC) Pageable pageable,
                               HttpServletRequest request,
+                              Authentication authentication,
                               HtmxRequest htmxRequest){
-        ProjetoResponse projeto = projetoService.buscarParaVisualizar(codigo);
+        ProjetoResponse projeto = projetoService.buscarParaVisualizar(codigo, authentication);
 
         // As tarefas do quadro são sempre as do projeto aberto
         TarefaSearchRequest filtroTarefas = new TarefaSearchRequest(
