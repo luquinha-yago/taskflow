@@ -3,20 +3,27 @@ package web.taskflow.funcionario.dto;
 import java.time.LocalDate;
 import org.hibernate.validator.constraints.Length;
 import org.hibernate.validator.constraints.br.CPF;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
+import web.taskflow.core.validation.UniqueValueAttribute;
+import web.taskflow.core.validation.WellFormedEmail;
+import web.taskflow.core.validation.service.CPFUnicoService;
 
+@UniqueValueAttribute(
+    attribute = "cpf",
+    service = CPFUnicoService.class,
+    message = "Já existe uma pessoa cadastrada com este CPF"
+)
 public record FuncionarioUpdateRequest(
     @NotBlank(message = "O nome é obrigatório")
     String nome,
-    @NotBlank(message = "O cpf é obrigatório")
-    @CPF(message = "O cpf deve ser válido")
+    @NotBlank(message = "O CPF é obrigatório")
+    @CPF(message = "O CPF deve ser válido")
     String cpf,
     @NotBlank(message = "O email é obrigatório")
-    @Email(message = "O email deve ser válido")
+    @WellFormedEmail(message = "Por favor, informe um e-mail válido")
     String email,
     @NotBlank(message = "O telefone é obrigatório")
     @Pattern(
