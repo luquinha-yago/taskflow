@@ -87,6 +87,12 @@ public class FuncionarioService {
             .toList();
     }
 
+    public FuncionarioResponse buscarFuncionarioDoUsuarioLogado(String login) {
+        Funcionario funcionario = funcionarioRepository.findByUsuarioLogin(login)
+        .orElseThrow(() -> new EntidadeNaoEncontradaException("Funcionário não encontrado"));
+        return toResponse(funcionario);
+    }
+
     public FuncionarioUpdateRequest buscarParaEdicao(Long codigo) {
         Funcionario funcionario = funcionarioRepository.findByCodigoAndStatus(codigo, Status.ATIVO)
         .orElseThrow(() -> new EntidadeNaoEncontradaException("Funcionário não encontrado"));

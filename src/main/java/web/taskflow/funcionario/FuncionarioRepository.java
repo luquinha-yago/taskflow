@@ -5,12 +5,11 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import web.taskflow.common.enums.Status;
-import web.taskflow.empresa.Empresa;
 
 public interface FuncionarioRepository
                 extends JpaRepository<Funcionario, Long>, JpaSpecificationExecutor<Funcionario> {
         public Optional<Funcionario> findByCodigoAndStatus(Long codigo, Status status);
         public List<Funcionario> findTop10ByNomeContainingIgnoreCaseAndStatusOrderByNomeAsc(String nome, Status status);
         public List<Funcionario> findTop10ByNomeContainingIgnoreCaseAndEmpresa_CodigoAndStatusOrderByNomeAsc(String nome,Long codigoEmpresa,Status status);
-        public Optional<Empresa> findByUsuarioLogin(String login);
+        public Optional<Funcionario> findByUsuarioLogin(String login);
 }
