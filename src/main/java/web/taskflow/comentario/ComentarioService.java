@@ -16,6 +16,7 @@ import web.taskflow.common.enums.Status;
 import web.taskflow.common.exception.EntidadeNaoEncontradaException;
 import web.taskflow.common.exception.PrazoOperacaoComentarioExpiradoException;
 import web.taskflow.funcionario.Funcionario;
+import web.taskflow.funcionario.FuncionarioRepository;
 import web.taskflow.projeto.ControleAcesso;
 import web.taskflow.tarefa.Tarefa;
 import web.taskflow.tarefa.TarefaService;
@@ -26,12 +27,15 @@ public class ComentarioService {
 
     private final ComentarioRepository comentarioRepository;
     private final TarefaService tarefaService;
+    private final FuncionarioRepository funcionarioRepository;
 
     public ComentarioService(ComentarioRepository comentarioRepository,
-                             TarefaService tarefaService
+                             TarefaService tarefaService,
+                             FuncionarioRepository funcionarioRepository
     ){
         this.comentarioRepository = comentarioRepository;
         this.tarefaService = tarefaService;
+        this.funcionarioRepository = funcionarioRepository;
     }
 
     @Transactional
@@ -148,20 +152,26 @@ public class ComentarioService {
         Comentario comentario = new Comentario();
         comentario.setComentario(request.comentario());
         comentario.setDataHoraRegistro(LocalDateTime.now());
-        // O autor NÃO vem mais da requisição (codigoFuncionario poderia ser forjado para
-        // comentar em nome de outra pessoa); ele deve ser o funcionário logado.
-        /*
-        Funcionario funcionario = funcionarioService.buscarPeloUsuarioLogado(autenticacao.getName());
-        comentario.setFuncionario(funcionario);
-        TODO(Corrigir FuncionarioRepository.findByUsuarioLogin, que hoje retorna Optional<Empresa>,
-         para retornar Optional<Funcionario>, e criar em FuncionarioService um método que busque
-         o funcionário ativo pelo login. Usuários ADMIN e EMPRESA não são funcionários, então para
-         eles o autor continua null)
-        */
         // A tarefa precisa ser da empresa do usuário logado
         Tarefa tarefa = tarefaService.buscarTarefaAcessivel(request.codigoTarefa(), autenticacao);
         comentario.setTarefa(tarefa);
+        // O autor NÃO vem da requisição (codigoFuncionario poderia ser forjado para
+        // comentar em nome de outra pessoa); ele é sempre o funcionário logado.
+        comentario.setFuncionario(buscarFuncionarioLogado(autenticacao));
         return comentario;
+    }
+
+    /**
+     * Funcionário ativo do usuário logado. Usuários ADMIN e EMPRESA não são
+     * funcionários, então para eles o autor do comentário fica nulo.
+     */
+    private Funcionario buscarFuncionarioLogado(Authentication autenticacao) {
+        if (autenticacao == null) {
+            return null;
+        }
+        return funcionarioRepository.findByUsuarioLogin(autenticacao.getName())
+                .filter(funcionario -> funcionario.getStatus() == Status.ATIVO)
+                .orElse(null);
     }
 
     private ComentarioResponse toResponse(Comentario comentario, Authentication autenticacao) {
