@@ -981,7 +981,7 @@ xmlns:th="http://www.thymeleaf.org">
                 class="placeholder:text-slate-400 bg-[#172235] w-full p-1 border border-slate-600 rounded-md focus:outline-none focus:ring-transparent"
                 th:placeholder="${placeholderBusca}" th:name="${paramBusca}" autocomplete="off"
                 th:hx-get="@{__${urlBusca}__}" th:hx-target="${'#' + nomeAtributo + '-list'}"
-                hx-trigger="keyup[this.value.trim().length >= 3] changed delay:500ms" hx-swap="innerHTML" />
+                hx-trigger="keyup[this.value.trim().length >= 2] changed delay:500ms" hx-swap="innerHTML" />
               <div class="absolute inset-y-0 end-0 flex items-center pe-3 pointer-events-none">
                 <svg class="size-4 text-slate-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -1047,7 +1047,7 @@ xmlns:th="http://www.thymeleaf.org">
                 class="placeholder:text-slate-400 bg-[#172235] w-full p-1 border border-slate-600 rounded-md focus:outline-none focus:ring-transparent"
                 th:placeholder="${placeholderBusca}" th:name="${paramBusca}" autocomplete="off"
                 th:hx-get="@{__${urlBusca}__}" th:hx-target="${'#' + nomeAtributo + '-list'}"
-                hx-trigger="keyup[this.value.trim().length >= 3] changed delay:500ms" hx-swap="innerHTML" />
+                hx-trigger="keyup[this.value.trim().length >= 2] changed delay:500ms" hx-swap="innerHTML" />
               <div class="absolute inset-y-0 end-0 flex items-center pe-3 pointer-events-none">
                 <svg class="size-4 text-slate-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"

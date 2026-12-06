@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.SortDefault;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -61,8 +62,32 @@ public class FuncionarioController {
     }
 
     @GetMapping("/cadastrar")
-    public String abrirFormulario(FuncionarioCreateRequest request,
-            HtmxRequest htmxRequest) {
+    public String abrirFormulario(
+            FuncionarioCreateRequest request,
+            HtmxRequest htmxRequest,
+            Authentication authentication,
+            Model model) {
+
+        boolean ehEmpresa = authentication.getAuthorities().stream()
+        .anyMatch(a -> a.getAuthority().equals("ROLE_EMPRESA"));
+
+        if (ehEmpresa) {
+            EmpresaResponse empresa =  empresaService.buscarEmpresaDoUsuarioLogado(authentication.getName());
+
+            request = new FuncionarioCreateRequest(
+                    request.nome(),
+                    request.cpf(),
+                    request.email(),
+                    request.telefone(),
+                    request.cargo(),
+                    request.dataAdmissao(),
+                    empresa.codigo(),
+                    empresa.razaoSocial(),
+                    request.codigoDepartamento(),
+                    request.nomeDepartamento()
+            );
+            model.addAttribute(request);
+        }
         return htmxRequest.isHtmxRequest() ? "funcionarios/create :: formulario" : "funcionarios/create";
     }
 
@@ -70,6 +95,7 @@ public class FuncionarioController {
     public String cadastrar(@Valid FuncionarioCreateRequest form,
             BindingResult resultado,
             RedirectAttributes redirect,
+            Authentication authentication,
             HtmxRequest htmxRequest) {
         if (resultado.hasErrors()) {
             log.info("O funcionário para cadastrar não é válido.");
@@ -90,6 +116,28 @@ public class FuncionarioController {
             usuario.setAtivo(true);
             usuarioService.salvarUsuarioCriadoPeloSistema(usuario);
 
+            //Garantir que a pessoa nao troque o codigo no html e venha para cá
+            boolean ehEmpresa = authentication.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_EMPRESA"));
+
+            if (ehEmpresa) {
+                EmpresaResponse empresa =  empresaService.buscarEmpresaDoUsuarioLogado(authentication.getName());
+
+                FuncionarioCreateRequest formValid = new FuncionarioCreateRequest(
+                        form.nome(),
+                        form.cpf(),
+                        form.email(),
+                        form.telefone(),
+                        form.cargo(),
+                        form.dataAdmissao(),
+                        empresa.codigo(),
+                        empresa.razaoSocial(),
+                        form.codigoDepartamento(),
+                        form.nomeDepartamento()
+                );
+                form = formValid;
+            }
+
             funcionarioService.salvar(form,usuario);
 
             redirect.addFlashAttribute("notificacaoSA2",
@@ -104,8 +152,33 @@ public class FuncionarioController {
     public String pesquisar(FuncionarioSearchRequest form, Model model,
             @PageableDefault(size = 7) @SortDefault(sort = "codigo", direction = Sort.Direction.ASC) Pageable pageable,
             HttpServletRequest request,
+            Authentication authentication,
             HtmxRequest htmxRequest) {
+
+        boolean ehEmpresa = authentication.getAuthorities().stream()
+        .anyMatch(a -> a.getAuthority().equals("ROLE_EMPRESA"));
+
+        if (ehEmpresa) {
+            EmpresaResponse empresa =  empresaService.buscarEmpresaDoUsuarioLogado(authentication.getName());
+
+            FuncionarioSearchRequest searchValid = new FuncionarioSearchRequest(
+                        form.codigo(),
+                        form.nome(),
+                        form.cpf(),
+                        empresa.codigo(),
+                        empresa.razaoSocial(),
+                        form.codigoDepartamento(),
+                        form.nomeDepartamento(),
+                        form.cargo(),
+                        form.dataAdmissaoInicial(),
+                        form.dataAdmissaoFinal()
+            );
+            form = searchValid;
+            model.addAttribute(form);
+        }
+
         Page<FuncionarioResponse> pagina = funcionarioService.pesquisar(form, pageable);
+
         log.info("Funcionários pesquisados: {}", pagina.getContent());
         if (pagina.getContent().isEmpty()) {
             model.addAttribute("notificacaoSA2",
@@ -131,6 +204,7 @@ public class FuncionarioController {
             @Valid FuncionarioUpdateRequest request,
             BindingResult resultado,
             RedirectAttributes redirect,
+            Authentication authentication,
             HtmxRequest htmxRequest) {
         if (resultado.hasErrors()) {
             log.info("O funcionário recebido para editar não é válido.");
@@ -143,9 +217,31 @@ public class FuncionarioController {
             }
             return htmxRequest.isHtmxRequest() ? "funcionarios/edit :: formulario" : "funcionarios/edit";
         } else {
+            //Garantir que a pessoa nao troque o codigo no html e venha para cá
+            boolean ehEmpresa = authentication.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_EMPRESA"));
+
+            if (ehEmpresa) {
+                EmpresaResponse empresa =  empresaService.buscarEmpresaDoUsuarioLogado(authentication.getName());
+
+                FuncionarioUpdateRequest requestValid = new FuncionarioUpdateRequest(
+                        request.nome(),
+                        request.cpf(),
+                        request.email(),
+                        request.telefone(),
+                        request.cargo(),
+                        request.dataAdmissao(),
+                        empresa.codigo(),
+                        empresa.razaoSocial(),
+                        request.codigoDepartamento(),
+                        request.nomeDepartamento()
+                );
+                request = requestValid;
+            }
+
             funcionarioService.atualizar(codigo, request);
             redirect.addFlashAttribute("notificacaoSA2",
-                    new NotificacaoSweetAlert2("Funcionário alterada com sucesso!",
+                    new NotificacaoSweetAlert2("Funcionário alterado com sucesso!",
                             TipoNotificacaoSweetAlert2.SUCCESS, 4000));
             return htmxRequest.isHtmxRequest() ? "redirect:htmx:location:/funcionarios" : "redirect:/funcionarios";
         }
@@ -171,10 +267,18 @@ public class FuncionarioController {
     }
 
     @GetMapping("/pesquisardepartamento")
-    public String pesquisarDepartamento(String termoBusca, Model model) {
-        List<DepartamentoResponse> departamento = departamentoService.buscarPeloNome(termoBusca);
-        log.debug("Departamentos buscados: {}", departamento);
-        model.addAttribute("departamentos", departamento);
+    public String pesquisarDepartamento(String termoBusca, Model model,Authentication authentication) {
+        List<DepartamentoResponse> departamentos;
+        boolean ehEmpresa = authentication.getAuthorities().stream()
+        .anyMatch(a -> a.getAuthority().equals("ROLE_EMPRESA"));
+        if (ehEmpresa) {
+            EmpresaResponse empresa =  empresaService.buscarEmpresaDoUsuarioLogado(authentication.getName());
+            departamentos = departamentoService.buscarPeloNomeEEmpresa(termoBusca,empresa.codigo());
+        }
+        else
+            departamentos = departamentoService.buscarPeloNome(termoBusca);
+        log.debug("Departamentos buscados: {}", departamentos);
+        model.addAttribute("departamentos", departamentos);
         return "departamentos/list_li :: lista";
     }
 }

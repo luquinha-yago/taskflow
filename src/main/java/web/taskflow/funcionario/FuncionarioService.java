@@ -81,6 +81,18 @@ public class FuncionarioService {
             .toList();
     }
 
+    public List<FuncionarioResponse> buscarPeloNomeEEmpresa(String nome,Long codigoEmpresa) {
+        return funcionarioRepository.findTop10ByNomeContainingIgnoreCaseAndEmpresa_CodigoAndStatusOrderByNomeAsc(nome, codigoEmpresa, Status.ATIVO).stream()
+            .map(this::toResponse)
+            .toList();
+    }
+
+    public FuncionarioResponse buscarFuncionarioDoUsuarioLogado(String login) {
+        Funcionario funcionario = funcionarioRepository.findByUsuarioLogin(login)
+        .orElseThrow(() -> new EntidadeNaoEncontradaException("Funcionário não encontrado"));
+        return toResponse(funcionario);
+    }
+
     public FuncionarioUpdateRequest buscarParaEdicao(Long codigo) {
         Funcionario funcionario = funcionarioRepository.findByCodigoAndStatus(codigo, Status.ATIVO)
         .orElseThrow(() -> new EntidadeNaoEncontradaException("Funcionário não encontrado"));
