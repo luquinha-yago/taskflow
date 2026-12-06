@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.SortDefault;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -52,15 +53,39 @@ public class DepartamentoController {
     }
 
     @GetMapping("/cadastrar")
-    public String abrirFormulario(DepartamentoCreateRequest request,
-                                  HtmxRequest htmxRequest) {
-        return htmxRequest.isHtmxRequest() ? "departamentos/create :: formulario" : "departamentos/create";
+    public String abrirFormulario(
+            DepartamentoCreateRequest request,
+            HtmxRequest htmxRequest,
+            Authentication authentication,
+            Model model) {
+
+        boolean ehEmpresa = authentication.getAuthorities().stream()
+        .anyMatch(a -> a.getAuthority().equals("ROLE_EMPRESA"));
+
+        if (ehEmpresa) {
+            EmpresaResponse empresa =  empresaService.buscarEmpresaDoUsuarioLogado(authentication.getName());
+
+            request = new DepartamentoCreateRequest(
+                    request.nome(),
+                    empresa.codigo(),
+                    empresa.razaoSocial(),
+                    request.codigoFuncionarioCoordenador(),
+                    request.nomeFuncionarioCoordenador(),
+                    request.descricao()
+            );
+            model.addAttribute(request);
+        }
+
+        return htmxRequest.isHtmxRequest()
+                ? "departamentos/create :: formulario"
+                : "departamentos/create";
     }
 
     @PostMapping
     public String cadastrar(@Valid DepartamentoCreateRequest form,
                             BindingResult resultado,
                             RedirectAttributes redirect,
+                            Authentication authentication,
                             HtmxRequest htmxRequest) {
         if (resultado.hasErrors()) {
             log.info("O departamento para cadastrar não é válido.");
@@ -73,6 +98,24 @@ public class DepartamentoController {
             }
             return htmxRequest.isHtmxRequest() ? "departamentos/create :: formulario" : "departamentos/create";
         } else {
+            //Garantir que a pessoa nao troque o codigo no html e venha para cá
+            boolean ehEmpresa = authentication.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_EMPRESA"));
+
+            if (ehEmpresa) {
+                EmpresaResponse empresa =  empresaService.buscarEmpresaDoUsuarioLogado(authentication.getName());
+
+                DepartamentoCreateRequest formValid = new DepartamentoCreateRequest(
+                        form.nome(),
+                        empresa.codigo(),
+                        empresa.razaoSocial(),
+                        form.codigoFuncionarioCoordenador(),
+                        form.nomeFuncionarioCoordenador(),
+                        form.descricao()
+                );
+                form = formValid;
+            }
+
             departamentoService.salvar(form);
 
             redirect.addFlashAttribute("notificacaoSA2",
@@ -87,7 +130,29 @@ public class DepartamentoController {
     public String pesquisar(DepartamentoSearchRequest form, Model model,
                             @PageableDefault(size = 7) @SortDefault(sort = "codigo", direction = Sort.Direction.ASC) Pageable pageable,
                             HttpServletRequest request,
+                            Authentication authentication,
                             HtmxRequest htmxRequest) {
+
+        boolean ehEmpresa = authentication.getAuthorities().stream()
+        .anyMatch(a -> a.getAuthority().equals("ROLE_EMPRESA"));
+
+        if (ehEmpresa) {
+            EmpresaResponse empresa =  empresaService.buscarEmpresaDoUsuarioLogado(authentication.getName());
+
+            DepartamentoSearchRequest searchValid = new DepartamentoSearchRequest(
+                        form.codigo(),
+                        form.nome(),
+                        empresa.codigo(),
+                        empresa.razaoSocial(),
+                        form.codigoFuncionarioCoordenador(),
+                        form.nomeFuncionarioCoordenador(),
+                        form.dataCriacaoInicial(),
+                        form.dataCriacaoFinal()
+                );
+            form = searchValid;
+            model.addAttribute(form);
+        }
+
         Page<DepartamentoResponse> pagina = departamentoService.pesquisar(form, pageable);
         log.info("Departamentos pesquisados: {}", pagina.getContent());
         if (pagina.getContent().isEmpty()) {
@@ -115,6 +180,7 @@ public class DepartamentoController {
                          BindingResult resultado,
                          Model model,
                          RedirectAttributes redirect,
+                         Authentication authentication,
                          HtmxRequest htmxRequest) {
         if (resultado.hasErrors()) {
             log.info("O departamento recebido para editar não é válido.");
@@ -128,6 +194,24 @@ public class DepartamentoController {
             model.addAttribute("codigo", codigo);
             return htmxRequest.isHtmxRequest() ? "departamentos/edit :: formulario" : "departamentos/edit";
         } else {
+            //Garantir que a pessoa nao troque o codigo no html e venha para cá
+            boolean ehEmpresa = authentication.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_EMPRESA"));
+
+            if (ehEmpresa) {
+                EmpresaResponse empresa =  empresaService.buscarEmpresaDoUsuarioLogado(authentication.getName());
+
+                DepartamentoUpdateRequest requestValid = new DepartamentoUpdateRequest(
+                        request.nome(),
+                        empresa.codigo(),
+                        empresa.razaoSocial(),
+                        request.codigoFuncionarioCoordenador(),
+                        request.nomeFuncionarioCoordenador(),
+                        request.descricao()
+                );
+                request = requestValid;
+            }
+
             departamentoService.atualizar(codigo, request);
             redirect.addFlashAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("Departamento alterado com sucesso!",
@@ -156,8 +240,16 @@ public class DepartamentoController {
     }
 
     @GetMapping("/pesquisarfuncionario")
-    public String pesquisarFuncionario(String termoBusca, Model model) {
-        List<FuncionarioResponse> funcionarios = funcionarioService.buscarPeloNome(termoBusca);
+    public String pesquisarFuncionario(String termoBusca, Model model,Authentication authentication) {
+        List<FuncionarioResponse> funcionarios;
+        boolean ehEmpresa = authentication.getAuthorities().stream()
+        .anyMatch(a -> a.getAuthority().equals("ROLE_EMPRESA"));
+        if (ehEmpresa) {
+            EmpresaResponse empresa =  empresaService.buscarEmpresaDoUsuarioLogado(authentication.getName());
+            funcionarios = funcionarioService.buscarPeloNomeEEmpresa(termoBusca,empresa.codigo());
+        }
+        else
+            funcionarios = funcionarioService.buscarPeloNome(termoBusca);
         log.debug("Funcionarios buscados: {}", funcionarios);
         model.addAttribute("funcionarios", funcionarios);
         return "funcionarios/list_li :: lista";
