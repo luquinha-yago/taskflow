@@ -132,13 +132,20 @@ public class TarefaController {
             filtro.codigoFuncionario(),
             filtro.nomeFuncionario()
         );
-        Page<ComentarioResponse> comentarios =
-                comentarioService.pesquisar(
-                        filtroComentarios,
-                        codigo,
-                        pageable,
-                        authentication
-                );
+        Page<ComentarioResponse> comentarios;
+        if (filtroComentarios.possuiPeriodoInvalido()) {
+            comentarios = Page.empty(pageable);
+            model.addAttribute("notificacaoSA2",
+                    new NotificacaoSweetAlert2("A data inicial não pode ser posterior à data final.",
+                            TipoNotificacaoSweetAlert2.WARNING, 4000));
+        } else {
+            comentarios = comentarioService.pesquisar(
+                    filtroComentarios,
+                    codigo,
+                    pageable,
+                    authentication
+            );
+        }
         log.info("Comentarios da tarefa {}: {}", codigo, comentarios.getContent());
         model.addAttribute("tarefa", tarefa);
         model.addAttribute(
