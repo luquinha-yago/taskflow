@@ -26,4 +26,12 @@ public record ProjetoSearchRequest(
             && dataConclusaoInicial == null
             && dataConclusaoFinal == null;
     }
+
+    /** Indica se alguma data inicial do filtro é posterior à data final correspondente. */
+    public boolean possuiPeriodoInvalido() {
+        return (dataCriacaoInicial != null && dataCriacaoFinal != null
+                    && dataCriacaoInicial.isAfter(dataCriacaoFinal))
+            || (dataConclusaoInicial != null && dataConclusaoFinal != null
+                    && dataConclusaoInicial.isAfter(dataConclusaoFinal));
+    }
 }

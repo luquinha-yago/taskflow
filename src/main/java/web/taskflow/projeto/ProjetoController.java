@@ -67,6 +67,16 @@ public class ProjetoController {
                                   Authentication authentication,
                                   HtmxRequest htmxRequest) {
         ControleAcesso.exigirPapel(authentication, ControleAcesso.ADMIN, ControleAcesso.EMPRESA);
+        // Situação e prioridade já vêm marcadas com os valores padrão do projeto
+        model.addAttribute("projetoCreateRequest", new ProjetoCreateRequest(
+                request.nome(),
+                request.descricao(),
+                request.dataInicio(),
+                request.dataFim(),
+                request.statusProjeto() != null ? request.statusProjeto() : StatusProjeto.PLANEJADO,
+                request.prioridade() != null ? request.prioridade() : Prioridade.MEDIA,
+                request.codigoDepartamento(),
+                request.nomeDepartamento()));
         model.addAttribute("statusProjetos", StatusProjeto.values());
         model.addAttribute("prioridades", Prioridade.values());
         return htmxRequest.isHtmxRequest() ? "projetos/create :: formulario" : "projetos/create";
@@ -108,9 +118,17 @@ public class ProjetoController {
                             HttpServletRequest request,
                             Authentication authentication,
                             HtmxRequest htmxRequest) {
-        Page<ProjetoResponse> pagina = projetoService.pesquisar(form, pageable, authentication);
+        Page<ProjetoResponse> pagina;
+        if (form.possuiPeriodoInvalido()) {
+            pagina = Page.empty(pageable);
+            model.addAttribute("notificacaoSA2",
+                    new NotificacaoSweetAlert2("A data inicial não pode ser posterior à data final.",
+                            TipoNotificacaoSweetAlert2.WARNING, 4000));
+        } else {
+            pagina = projetoService.pesquisar(form, pageable, authentication);
+        }
         log.info("Projetos pesquisados: {}", pagina.getContent());
-        if (pagina.getContent().isEmpty()) {
+        if (pagina.getContent().isEmpty() && !form.possuiPeriodoInvalido()) {
             model.addAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("A busca não encontrou projetos.",
                             TipoNotificacaoSweetAlert2.INFO, 4000));
@@ -213,23 +231,15 @@ public class ProjetoController {
     public String pesquisarDepartamento(String termoBusca,
                                         Authentication authentication,
                                         Model model) {
-        // Usado no formulário de projeto (ADMIN/EMPRESA) e no filtro da listagem (todos os papéis)
-        List<DepartamentoResponse> departamento = List.of();
-        // As autoridades vêm da tabela papel com o prefixo "ROLE_" (ROLE_ADMIN, ROLE_EMPRESA...)
-        boolean isAdmin = ControleAcesso.isAdmin(authentication);
-        if (!isAdmin) {
-            /*
-            empresaService.buscarEmpresaPeloUsarioLogado(authentication.getName());
-            departamento = departamentoService.buscarPeloNome();
-            TODO(Mudar departamentoRepository e departamentoService para aceitar o login, para as
-             consultas serem pelo login também)
-            TODO(Para ROLE_FUNCIONARIO a empresa é a do funcionário logado, então a busca deve
-             considerar tanto empresa.usuario.login quanto funcionario.usuario.login, ex.:
-             departamentoService.buscarPeloNomeEUsuarioLogado(termoBusca, authentication.getName()))
-            */
-        }
-        else{
+        // Usado no formulário de projeto (ADMIN/EMPRESA) e no filtro da listagem (todos os papéis).
+        // ADMIN busca em todas as empresas; EMPRESA e FUNCIONARIO somente na própria empresa.
+        List<DepartamentoResponse> departamento;
+        if (ControleAcesso.isAdmin(authentication)) {
             departamento = departamentoService.buscarPeloNome(termoBusca);
+        } else {
+            departamento = empresaService.buscarCodigoEmpresaDoUsuarioLogado(authentication.getName())
+                    .map(codigoEmpresa -> departamentoService.buscarPeloNomeEEmpresa(termoBusca, codigoEmpresa))
+                    .orElse(List.of());
         }
         log.debug("Departamentos buscados: {}", departamento);
         model.addAttribute("departamentos", departamento);
