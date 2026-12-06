@@ -75,6 +75,12 @@ public class DepartamentoService {
             .toList();
     }
 
+    public List<DepartamentoResponse> buscarPeloNomeEEmpresa(String nome,Long codigoEmpresa) {
+        return departamentoRepository.findTop10ByNomeContainingIgnoreCaseAndEmpresa_CodigoAndStatusOrderByNomeAsc(nome, codigoEmpresa, Status.ATIVO).stream()
+            .map(this::toResponse)
+            .toList();
+    }
+
     public DepartamentoUpdateRequest buscarParaEdicao(Long codigo) {
         Departamento departamento = departamentoRepository.findByCodigoAndStatus(codigo, Status.ATIVO)
         .orElseThrow(() -> new EntidadeNaoEncontradaException("Departamento não encontrado."));
