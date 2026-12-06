@@ -1,6 +1,7 @@
 package web.taskflow.comentario;
 
 import java.util.List;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -23,6 +24,7 @@ import web.taskflow.core.web.notification.NotificacaoSweetAlert2;
 import web.taskflow.core.web.notification.TipoNotificacaoSweetAlert2;
 import web.taskflow.funcionario.FuncionarioService;
 import web.taskflow.funcionario.dto.FuncionarioResponse;
+import web.taskflow.projeto.ControleAcesso;
 
 @Slf4j
 @Controller
@@ -44,6 +46,7 @@ public class ComentarioController {
                             BindingResult resultado,
                             Model model,
                             RedirectAttributes redirect,
+                            Authentication authentication,
                             HtmxRequest htmxRequest) {
         if (resultado.hasErrors()) {
             log.info("O comentário não é válido.");
@@ -60,7 +63,7 @@ public class ComentarioController {
                             TipoNotificacaoSweetAlert2.ERROR, 4000));
             return htmxRequest.isHtmxRequest() ? "redirect:htmx:location:" + urlTarefa : "redirect:" + urlTarefa;
         } else {
-            comentarioService.salvar(form);
+            comentarioService.salvar(form, authentication);
             redirect.addFlashAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("Comentário postado com sucesso!",
                             TipoNotificacaoSweetAlert2.SUCCESS, 4000));
@@ -76,6 +79,7 @@ public class ComentarioController {
             BindingResult resultado,
             Model model,
             RedirectAttributes redirect,
+            Authentication authentication,
             HtmxRequest htmxRequest) {
 
         if (resultado.hasErrors()) {
@@ -87,7 +91,7 @@ public class ComentarioController {
             for (ObjectError erro : resultado.getGlobalErrors()) {
                 log.info("{}", erro);
             }
-            Long codigoTarefa = comentarioService.buscarCodigoTarefa(codigo);
+            Long codigoTarefa = comentarioService.buscarCodigoTarefa(codigo, authentication);
             redirect.addFlashAttribute(
                     "notificacaoSA2",
                     new NotificacaoSweetAlert2(
@@ -103,7 +107,7 @@ public class ComentarioController {
 
         } else {
             try {
-                Long codigoTarefa = comentarioService.editar(codigo, request.comentario());
+                Long codigoTarefa = comentarioService.editar(codigo, request.comentario(), authentication);
                 redirect.addFlashAttribute(
                         "notificacaoSA2",
                         new NotificacaoSweetAlert2(
@@ -137,11 +141,12 @@ public class ComentarioController {
     public String remover(
             @PathVariable("codigo") Long codigo,
             RedirectAttributes redirect,
+            Authentication authentication,
             HtmxRequest htmxRequest) {
 
         try {
 
-            Long codigoTarefa = comentarioService.excluir(codigo);
+            Long codigoTarefa = comentarioService.excluir(codigo, authentication);
 
             redirect.addFlashAttribute(
                     "notificacaoSA2",
@@ -178,8 +183,23 @@ public class ComentarioController {
     }
 
     @GetMapping("/pesquisarfuncionario")
-    public String pesquisarFuncionario(String termoBusca, Model model) {
-        List<FuncionarioResponse> funcionarios = funcionarioService.buscarPeloNome(termoBusca);
+    public String pesquisarFuncionario(String termoBusca,
+                                       Authentication authentication,
+                                       Model model) {
+        List<FuncionarioResponse> funcionarios = List.of();
+        if (!ControleAcesso.isAdmin(authentication)) {
+            /*
+            funcionarios = funcionarioService.buscarPeloNomeEUsuarioLogado(termoBusca, authentication.getName());
+            TODO(Mudar funcionarioRepository e funcionarioService para buscar somente os funcionários
+             da empresa do usuário logado: empresa.usuario.login = login (ROLE_EMPRESA) ou a mesma
+             empresa do funcionário logado, funcionario.usuario.login = login (ROLE_FUNCIONARIO))
+            Obs.: mesmo que um filtro de outro funcionário seja enviado, a listagem de comentários
+            já é restrita à empresa do usuário logado.
+            */
+        }
+        else {
+            funcionarios = funcionarioService.buscarPeloNome(termoBusca);
+        }
         log.debug("Funcionários buscados: {}", funcionarios);
         model.addAttribute("funcionarios", funcionarios);
         return "funcionarios/list_li :: lista";

@@ -132,7 +132,8 @@ public class TarefaController {
                 comentarioService.pesquisar(
                         filtroComentarios,
                         codigo,
-                        pageable
+                        pageable,
+                        authentication
                 );
         log.info("Comentarios da tarefa {}: {}", codigo, comentarios.getContent());
         model.addAttribute("tarefa", tarefa);
