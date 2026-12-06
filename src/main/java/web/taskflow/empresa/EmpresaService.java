@@ -2,6 +2,7 @@ package web.taskflow.empresa;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import web.taskflow.empresa.dto.EmpresaCreateRequest;
 import web.taskflow.empresa.dto.EmpresaResponse;
 import web.taskflow.empresa.dto.EmpresaSearchRequest;
 import web.taskflow.empresa.dto.EmpresaUpdateRequest;
+import web.taskflow.funcionario.FuncionarioRepository;
 import web.taskflow.models.usuario.Usuario;
 
 @Service
@@ -19,9 +21,12 @@ import web.taskflow.models.usuario.Usuario;
 public class EmpresaService {
 
     private final EmpresaRepository empresaRepository;
+    private final FuncionarioRepository funcionarioRepository;
 
-    public EmpresaService(EmpresaRepository empresaRepository){
+    public EmpresaService(EmpresaRepository empresaRepository,
+                          FuncionarioRepository funcionarioRepository){
         this.empresaRepository = empresaRepository;
+        this.funcionarioRepository = funcionarioRepository;
     }
 
     @Transactional
@@ -70,6 +75,25 @@ public class EmpresaService {
         Empresa empresa = empresaRepository.findByUsuarioLogin(login)
         .orElseThrow(() -> new EntidadeNaoEncontradaException("Empresa não encontrada"));
         return toResponse(empresa);
+    }
+
+    /**
+     * Código da empresa a que o usuário logado pertence:
+     * - ROLE_EMPRESA: a própria empresa (empresa.usuario.login);
+     * - ROLE_FUNCIONARIO: a empresa em que o funcionário trabalha (funcionario.usuario.login).
+     * Vazio quando o usuário não é empresa nem funcionário ativo (ex.: ROLE_ADMIN).
+     */
+    public Optional<Long> buscarCodigoEmpresaDoUsuarioLogado(String login) {
+        Optional<Long> codigoEmpresa = empresaRepository.findByUsuarioLogin(login)
+                .filter(empresa -> empresa.getStatus() == Status.ATIVO)
+                .map(Empresa::getCodigo);
+        if (codigoEmpresa.isPresent()) {
+            return codigoEmpresa;
+        }
+        return funcionarioRepository.findByUsuarioLogin(login)
+                .filter(funcionario -> funcionario.getStatus() == Status.ATIVO)
+                .filter(funcionario -> funcionario.getEmpresa() != null)
+                .map(funcionario -> funcionario.getEmpresa().getCodigo());
     }
 
     public EmpresaUpdateRequest buscarParaEdicao(Long codigo) {
