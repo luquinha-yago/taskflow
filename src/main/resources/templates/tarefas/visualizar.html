@@ -106,7 +106,9 @@
                 Editar tarefa
             </a>
 
+            <!-- Somente ADMIN e EMPRESA removem tarefas -->
             <button type="button"
+                    sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_EMPRESA')"
                     th:attr="hx-delete=@{/tarefas/{codigo}(codigo=${tarefa.codigo})}"
                     hx-confirm="Tem certeza que deseja excluir esta tarefa?"
                     hx-target="#main"

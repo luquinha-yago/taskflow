@@ -9,5 +9,7 @@ public record ComentarioResponse(
     Long codigoFuncionario,
     String nomeFuncionario,
     Long codigoTarefa,
-    String nomeTarefa
+    String nomeTarefa,
+    // Indica se o usuário logado pode editar/remover o comentário (usado no Thymeleaf)
+    boolean podeAlterar
 ) {}

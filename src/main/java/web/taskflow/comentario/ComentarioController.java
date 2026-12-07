@@ -1,6 +1,7 @@
 package web.taskflow.comentario;
 
 import java.util.List;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -21,8 +22,10 @@ import web.taskflow.comentario.dto.ComentarioUpdateRequest;
 import web.taskflow.common.exception.PrazoOperacaoComentarioExpiradoException;
 import web.taskflow.core.web.notification.NotificacaoSweetAlert2;
 import web.taskflow.core.web.notification.TipoNotificacaoSweetAlert2;
+import web.taskflow.empresa.EmpresaService;
 import web.taskflow.funcionario.FuncionarioService;
 import web.taskflow.funcionario.dto.FuncionarioResponse;
+import web.taskflow.projeto.ControleAcesso;
 
 @Slf4j
 @Controller
@@ -31,12 +34,15 @@ public class ComentarioController {
 
     private final ComentarioService comentarioService;
     private final FuncionarioService funcionarioService;
+    private final EmpresaService empresaService;
 
     public ComentarioController(ComentarioService comentarioService,
-                                FuncionarioService funcionarioService
+                                FuncionarioService funcionarioService,
+                                EmpresaService empresaService
     ) {
         this.comentarioService = comentarioService;
         this.funcionarioService = funcionarioService;
+        this.empresaService = empresaService;
     }
 
     @PostMapping
@@ -44,6 +50,7 @@ public class ComentarioController {
                             BindingResult resultado,
                             Model model,
                             RedirectAttributes redirect,
+                            Authentication authentication,
                             HtmxRequest htmxRequest) {
         if (resultado.hasErrors()) {
             log.info("O comentário não é válido.");
@@ -54,13 +61,14 @@ public class ComentarioController {
             for (ObjectError erro : resultado.getGlobalErrors()) {
                 log.info("{}", erro);
             }
-            String urlTarefa = "/tarefas/" + form.codigoTarefa();
+            // Sem a tarefa não há para onde voltar, então volta para a lista de projetos
+            String urlTarefa = form.codigoTarefa() != null ? "/tarefas/" + form.codigoTarefa() : "/projetos";
             redirect.addFlashAttribute("notificacaoSA2",
-                    new NotificacaoSweetAlert2("Comente ao menos alguma coisa!",
+                    new NotificacaoSweetAlert2(primeiraMensagemDeErro(resultado),
                             TipoNotificacaoSweetAlert2.ERROR, 4000));
             return htmxRequest.isHtmxRequest() ? "redirect:htmx:location:" + urlTarefa : "redirect:" + urlTarefa;
         } else {
-            comentarioService.salvar(form);
+            comentarioService.salvar(form, authentication);
             redirect.addFlashAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("Comentário postado com sucesso!",
                             TipoNotificacaoSweetAlert2.SUCCESS, 4000));
@@ -76,6 +84,7 @@ public class ComentarioController {
             BindingResult resultado,
             Model model,
             RedirectAttributes redirect,
+            Authentication authentication,
             HtmxRequest htmxRequest) {
 
         if (resultado.hasErrors()) {
@@ -87,11 +96,11 @@ public class ComentarioController {
             for (ObjectError erro : resultado.getGlobalErrors()) {
                 log.info("{}", erro);
             }
-            Long codigoTarefa = comentarioService.buscarCodigoTarefa(codigo);
+            Long codigoTarefa = comentarioService.buscarCodigoTarefa(codigo, authentication);
             redirect.addFlashAttribute(
                     "notificacaoSA2",
                     new NotificacaoSweetAlert2(
-                            "Não foi possível atualizar o comentário. Verifique os dados informados.",
+                            primeiraMensagemDeErro(resultado),
                             TipoNotificacaoSweetAlert2.WARNING,
                             4000
                     )
@@ -103,7 +112,7 @@ public class ComentarioController {
 
         } else {
             try {
-                Long codigoTarefa = comentarioService.editar(codigo, request.comentario());
+                Long codigoTarefa = comentarioService.editar(codigo, request.comentario(), authentication);
                 redirect.addFlashAttribute(
                         "notificacaoSA2",
                         new NotificacaoSweetAlert2(
@@ -120,7 +129,7 @@ public class ComentarioController {
                 redirect.addFlashAttribute(
                         "notificacaoSA2",
                         new NotificacaoSweetAlert2(
-                                "Não é possível editar comentários com mais de 5 minutos de publicação!",
+                                "Não é possível editar comentários com mais de 1 minuto de publicação!",
                                 TipoNotificacaoSweetAlert2.WARNING,
                                 4000
                         )
@@ -137,11 +146,12 @@ public class ComentarioController {
     public String remover(
             @PathVariable("codigo") Long codigo,
             RedirectAttributes redirect,
+            Authentication authentication,
             HtmxRequest htmxRequest) {
 
         try {
 
-            Long codigoTarefa = comentarioService.excluir(codigo);
+            Long codigoTarefa = comentarioService.excluir(codigo, authentication);
 
             redirect.addFlashAttribute(
                     "notificacaoSA2",
@@ -178,10 +188,30 @@ public class ComentarioController {
     }
 
     @GetMapping("/pesquisarfuncionario")
-    public String pesquisarFuncionario(String termoBusca, Model model) {
-        List<FuncionarioResponse> funcionarios = funcionarioService.buscarPeloNome(termoBusca);
+    public String pesquisarFuncionario(String termoBusca,
+                                       Authentication authentication,
+                                       Model model) {
+        // ADMIN busca em todas as empresas; EMPRESA e FUNCIONARIO somente na própria empresa.
+        // Mesmo que um filtro de outro funcionário seja enviado, a listagem de comentários
+        // já é restrita à empresa do usuário logado.
+        List<FuncionarioResponse> funcionarios;
+        if (ControleAcesso.isAdmin(authentication)) {
+            funcionarios = funcionarioService.buscarPeloNome(termoBusca);
+        } else {
+            funcionarios = empresaService.buscarCodigoEmpresaDoUsuarioLogado(authentication.getName())
+                    .map(codigoEmpresa -> funcionarioService.buscarPeloNomeEEmpresa(termoBusca, codigoEmpresa))
+                    .orElse(List.of());
+        }
         log.debug("Funcionários buscados: {}", funcionarios);
         model.addAttribute("funcionarios", funcionarios);
         return "funcionarios/list_li :: lista";
+    }
+
+    // Mostra ao usuário o motivo da recusa (ex.: comentário vazio ou longo demais)
+    private String primeiraMensagemDeErro(BindingResult resultado) {
+        return resultado.getAllErrors().stream()
+                .map(ObjectError::getDefaultMessage)
+                .findFirst()
+                .orElse("Verifique os dados informados.") + ".";
     }
 }
