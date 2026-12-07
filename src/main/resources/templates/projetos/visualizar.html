@@ -68,7 +68,9 @@
 
             </div>
 
-            <div class="flex items-center gap-2">
+            <!-- Somente ADMIN e EMPRESA editam o projeto -->
+            <div class="flex items-center gap-2"
+                 sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_EMPRESA')">
 
                 <a th:href="@{/projetos/{codigo}/editar(codigo=${projeto.codigo})}"
                    class="inline-flex items-center gap-2 rounded-lg
@@ -189,7 +191,7 @@
                 nomeAtributoTexto='nomeFuncionarioResponsavel',
                 valorAtributoTexto=*{nomeFuncionarioResponsavel},
                 urlBusca='/tarefas/pesquisarfuncionario',
-                placeholderBusca='Digite ao menos 3 letras...',
+                placeholderBusca='Digite ao menos 2 letras...',
                 isValidado=true)}">
             </div>
 

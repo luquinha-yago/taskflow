@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import web.taskflow.common.enums.Status;
@@ -30,61 +31,87 @@ public class ProjetoService {
     }
 
     @Transactional
-    public void salvar(ProjetoCreateRequest form) {
-        projetoRepository.save(toEntity(form));
+    public void salvar(ProjetoCreateRequest form, Authentication autenticacao) {
+        projetoRepository.save(toEntity(form, autenticacao));
     }
 
     @Transactional(readOnly = true)
     public Page<ProjetoResponse> pesquisar(
             ProjetoSearchRequest filtro,
-            Pageable pageable) {
+            Pageable pageable,
+            Authentication autenticacao) {
 
         Specification<Projeto> specification =
-                ProjetoSpecifications.comFiltros(filtro);
+                ProjetoSpecifications.comFiltros(filtro)
+                        .and(ProjetoSpecifications.acessivelPor(autenticacao));
 
         return projetoRepository
                 .findAll(specification, pageable)
                 .map(this::toResponse);
     }
 
-    public ProjetoResponse buscarParaVisualizar(Long codigo) {
-        Projeto projeto = projetoRepository.findByCodigoAndStatus(codigo, Status.ATIVO)
-        .orElseThrow(() -> new EntidadeNaoEncontradaException("Projeto não encontrado."));
-        return toResponse(projeto);
+    public ProjetoResponse buscarParaVisualizar(Long codigo, Authentication autenticacao) {
+        return toResponse(buscarProjetoAcessivel(codigo, autenticacao));
     }
 
-    public ProjetoUpdateRequest buscarParaEdicao(Long codigo) {
-        Projeto projeto = projetoRepository.findByCodigoAndStatus(codigo, Status.ATIVO)
-        .orElseThrow(() -> new EntidadeNaoEncontradaException("Projeto não encontrado."));
-        return toUpdateRequest(projeto);
+    public ProjetoUpdateRequest buscarParaEdicao(Long codigo, Authentication autenticacao) {
+        return toUpdateRequest(buscarProjetoAcessivel(codigo, autenticacao));
     }
 
     @Transactional
-    public void atualizar(Long codigo, ProjetoUpdateRequest request) {
-        Projeto projeto = projetoRepository.findByCodigoAndStatus(codigo, Status.ATIVO)
-        .orElseThrow(() -> new EntidadeNaoEncontradaException("Projeto não encontrado."));
+    public void atualizar(Long codigo, ProjetoUpdateRequest request, Authentication autenticacao) {
+        Projeto projeto = buscarProjetoAcessivel(codigo, autenticacao);
         projeto.setNome(request.nome());
         projeto.setDescricao(request.descricao());
-        projeto.setDataCriacao(LocalDate.now());
+        // A data de criação não muda na edição
         projeto.setDataInicio(request.dataInicio());
         projeto.setDataFim(request.dataFim());
         projeto.setStatusProjeto(request.statusProjeto());
         projeto.setPrioridade(request.prioridade());
-        Departamento departamento = departamentoRepository.findByCodigoAndStatus(request.codigoDepartamento(),Status.ATIVO)
-                .orElseThrow(() -> new EntidadeNaoEncontradaException("Departamento não encotrado."));
-        projeto.setDepartamento(departamento);
+        projeto.setDepartamento(buscarDepartamentoAcessivel(request.codigoDepartamento(), autenticacao));
         projetoRepository.save(projeto);
     }
 
     @Transactional
-    public void remover(Long codigo) {
-        Projeto projeto = projetoRepository.findByCodigoAndStatus(codigo, Status.ATIVO)
-        .orElseThrow(() -> new EntidadeNaoEncontradaException("Projeto não encontrado."));
+    public void remover(Long codigo, Authentication autenticacao) {
+        Projeto projeto = buscarProjetoAcessivel(codigo, autenticacao);
         projeto.setStatus(Status.INATIVO);
         projetoRepository.save(projeto);
     }
 
-    private Projeto toEntity(ProjetoCreateRequest request) {
+    /**
+     * Busca um projeto ativo que pertença à empresa do usuário logado.
+     * Também é usado por tarefas e comentários para validar o acesso.
+     */
+    public Projeto buscarProjetoAcessivel(Long codigo, Authentication autenticacao) {
+        if (codigo == null) {
+            throw new EntidadeNaoEncontradaException("Projeto não encontrado.");
+        }
+        Specification<Projeto> specification =
+                ProjetoSpecifications.ativoComCodigo(codigo)
+                        .and(ProjetoSpecifications.acessivelPor(autenticacao));
+        return projetoRepository.findOne(specification)
+                .orElseThrow(() -> new EntidadeNaoEncontradaException("Projeto não encontrado."));
+    }
+
+    /**
+     * O departamento do projeto precisa ser da empresa do usuário logado.
+     * Assim uma empresa não consegue criar/mover projetos para departamentos de outra
+     * (por exemplo, alterando o código do departamento na requisição).
+     */
+    private Departamento buscarDepartamentoAcessivel(Long codigoDepartamento, Authentication autenticacao) {
+        if (codigoDepartamento == null) {
+            throw new EntidadeNaoEncontradaException("Departamento não encontrado.");
+        }
+        Departamento departamento = departamentoRepository.findByCodigoAndStatus(codigoDepartamento, Status.ATIVO)
+                .orElseThrow(() -> new EntidadeNaoEncontradaException("Departamento não encontrado."));
+        if (!ControleAcesso.isEmpresaDoUsuario(departamento.getEmpresa(), autenticacao)) {
+            throw new EntidadeNaoEncontradaException("Departamento não encontrado.");
+        }
+        return departamento;
+    }
+
+    private Projeto toEntity(ProjetoCreateRequest request, Authentication autenticacao) {
         Projeto projeto = new Projeto();
         projeto.setNome(request.nome());
         projeto.setDescricao(request.descricao());
@@ -93,9 +120,7 @@ public class ProjetoService {
         projeto.setDataFim(request.dataFim());
         projeto.setStatusProjeto(request.statusProjeto());
         projeto.setPrioridade(request.prioridade());
-        Departamento departamento = departamentoRepository.findByCodigoAndStatus(request.codigoDepartamento(),Status.ATIVO)
-                .orElseThrow(() -> new EntidadeNaoEncontradaException("Departamento não encotrado."));
-        projeto.setDepartamento(departamento);
+        projeto.setDepartamento(buscarDepartamentoAcessivel(request.codigoDepartamento(), autenticacao));
         return projeto;
     }
 

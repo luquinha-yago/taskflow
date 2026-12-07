@@ -14,4 +14,11 @@ public record ComentarioSearchRequest(
             && codigoFuncionario == null
             && (nomeFuncionario == null || nomeFuncionario.isBlank());
     }
+
+    /** Indica se a data/hora inicial do filtro é posterior à data/hora final. */
+    public boolean possuiPeriodoInvalido() {
+        return dataHoraRegistroInicial != null
+            && dataHoraRegistroFinal != null
+            && dataHoraRegistroInicial.isAfter(dataHoraRegistroFinal);
+    }
 }

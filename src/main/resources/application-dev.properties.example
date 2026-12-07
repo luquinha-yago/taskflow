@@ -19,3 +19,13 @@ spring.thymeleaf.cache=false
 
 # O Spring vai ser capaz de receber os metodos PUT e DELETE
 spring.mvc.hiddenmethod.filter.enabled=true
+
+# Configuracoes de HTTPS (porta 8443; a 8080 redireciona para ca)
+server.port=8443
+server.ssl.enabled=true
+server.ssl.key-store=classpath:keystore.p12
+server.ssl.key-store-type=PKCS12
+server.ssl.key-store-password=SUA_SENHA_DO_KEYSTORE
+server.ssl.key-alias=taskflow
+# Para gerar o keystore (src/main/resources/keystore.p12, ignorado pelo git):
+# keytool -genkeypair -alias taskflow -keyalg RSA -keysize 2048 -storetype PKCS12 -keystore src/main/resources/keystore.p12 -validity 3650 -dname "CN=localhost" -ext "SAN=dns:localhost,ip:127.0.0.1"

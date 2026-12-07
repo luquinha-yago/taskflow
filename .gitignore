@@ -4,7 +4,8 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 src/main/resources/application-dev.properties
-logs
+logs/
+src/main/resources/keystore.p12
 
 ### STS ###
 .apt_generated

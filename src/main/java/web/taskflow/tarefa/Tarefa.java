@@ -1,20 +1,19 @@
 package web.taskflow.tarefa;
 
+import java.io.Serializable;
+import java.time.LocalDate;
+import org.hibernate.annotations.DynamicUpdate;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
-import org.hibernate.annotations.DynamicUpdate;
 import web.taskflow.common.enums.Prioridade;
 import web.taskflow.common.enums.Status;
 import web.taskflow.common.enums.StatusTarefa;
 import web.taskflow.empresa.Empresa;
 import web.taskflow.funcionario.Funcionario;
 import web.taskflow.projeto.Projeto;
-
-import java.io.Serializable;
-import java.time.LocalDate;
 
 @Entity
 @Table(name = "tarefa")

@@ -15,6 +15,7 @@ import web.taskflow.funcionario.dto.FuncionarioCreateRequest;
 import web.taskflow.funcionario.dto.FuncionarioResponse;
 import web.taskflow.funcionario.dto.FuncionarioSearchRequest;
 import web.taskflow.funcionario.dto.FuncionarioUpdateRequest;
+import web.taskflow.models.usuario.Usuario;
 
 @Service
 @Transactional(readOnly = true)
@@ -33,8 +34,8 @@ public class FuncionarioService {
     }
 
     @Transactional
-    public void salvar(FuncionarioCreateRequest form) {
-        funcionarioRepository.save(toEntity(form));
+    public void salvar(FuncionarioCreateRequest form, Usuario usuario) {
+        funcionarioRepository.save(toEntity(form,usuario));
     }
 
     public Page<FuncionarioResponse> pesquisar(
@@ -80,6 +81,18 @@ public class FuncionarioService {
             .toList();
     }
 
+    public List<FuncionarioResponse> buscarPeloNomeEEmpresa(String nome,Long codigoEmpresa) {
+        return funcionarioRepository.findTop10ByNomeContainingIgnoreCaseAndEmpresa_CodigoAndStatusOrderByNomeAsc(nome, codigoEmpresa, Status.ATIVO).stream()
+            .map(this::toResponse)
+            .toList();
+    }
+
+    public FuncionarioResponse buscarFuncionarioDoUsuarioLogado(String login) {
+        Funcionario funcionario = funcionarioRepository.findByUsuarioLogin(login)
+        .orElseThrow(() -> new EntidadeNaoEncontradaException("Funcionário não encontrado"));
+        return toResponse(funcionario);
+    }
+
     public FuncionarioUpdateRequest buscarParaEdicao(Long codigo) {
         Funcionario funcionario = funcionarioRepository.findByCodigoAndStatus(codigo, Status.ATIVO)
         .orElseThrow(() -> new EntidadeNaoEncontradaException("Funcionário não encontrado"));
@@ -113,7 +126,7 @@ public class FuncionarioService {
         funcionarioRepository.save(funcionario);
     }
 
-    private Funcionario toEntity(FuncionarioCreateRequest request) {
+    private Funcionario toEntity(FuncionarioCreateRequest request,Usuario usuario) {
         Funcionario funcionario = new Funcionario();
         funcionario.setNome(request.nome());
         funcionario.setCpf(request.cpf());
@@ -127,6 +140,7 @@ public class FuncionarioService {
         Departamento departamento = departamentoRepository.findByCodigoAndStatus(request.codigoDepartamento(),Status.ATIVO)
                 .orElseThrow(() -> new EntidadeNaoEncontradaException("Departamento não encotrado."));
         funcionario.setDepartamento(departamento);
+        funcionario.setUsuario(usuario);
         return funcionario;
     }
 

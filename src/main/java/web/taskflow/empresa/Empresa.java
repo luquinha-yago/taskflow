@@ -7,6 +7,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.hibernate.annotations.DynamicUpdate;
 import web.taskflow.common.enums.Status;
+import web.taskflow.models.usuario.Usuario;
 
 import java.io.Serializable;
 import java.time.LocalDate;
@@ -58,4 +59,8 @@ public class Empresa implements Serializable {
     @Enumerated(EnumType.STRING)
     @ToString.Include
     private Status status = Status.ATIVO;
+
+    @OneToOne
+    @JoinColumn(name = "codigo_usuario", referencedColumnName = "codigo")
+    private Usuario usuario;
 }

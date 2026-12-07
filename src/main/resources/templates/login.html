@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/layoutautenticacao}">
+
+<head>
+    <title>Entrar</title>
+</head>
+
+<body>
+
+<main layout:fragment="conteudo"
+      class="flex min-h-screen items-center justify-center px-6 py-12">
+
+    <div class="w-full max-w-md">
+        <!-- Identidade visual e retorno à página inicial -->
+        <!-- Identidade visual e retorno à página inicial -->
+        <div class="mb-8 text-center">
+
+            <a th:href="@{/}"
+            class="group inline-flex flex-col items-center rounded-xl
+                    transition hover:opacity-80"
+            title="Voltar para a página inicial">
+
+                <div class="mx-auto mb-4 flex h-16 w-16
+                            items-center justify-center rounded-2xl
+                            border border-blue-500/20 bg-blue-500/10">
+
+                    <img th:src="@{/images/logo.png}"
+                        alt="Logo Taskflow"
+                        class="h-10 w-10 object-contain md:h-11 md:w-11" />
+
+                </div>
+
+                <h1 class="text-3xl font-bold tracking-tight text-white">
+                    Task <span class="text-blue-400">Flow</span>
+                </h1>
+
+                <p class="mt-2 text-sm text-slate-400">
+                    Gestão de tarefas e projetos
+                </p>
+
+            </a>
+
+        </div>
+
+        <!-- Formulário -->
+        <section class="rounded-2xl border border-slate-700/80
+                        bg-[#172235] p-7 shadow-xl">
+
+            <div class="mb-7">
+                <h2 class="text-xl font-semibold text-white">
+                    Bem-vindo de volta!
+                </h2>
+
+                <p class="mt-1 text-sm text-slate-400">
+                    Entre com suas credenciais para acessar o sistema.
+                </p>
+            </div>
+
+            <form th:action="@{/login}"
+                  method="post"
+                  class="space-y-5">
+
+                <!-- Usuário -->
+                <div>
+
+                    <label for="username"
+                           class="mb-2 block text-sm font-medium
+                                  text-slate-300">
+                        Usuário
+                    </label>
+
+                    <input type="text"
+                           id="username"
+                           name="username"
+                           autocomplete="username"
+                           placeholder="Digite seu usuário"
+                           th:value="${username}"
+                           required
+                           autofocus
+                           class="taskflow-form-control block w-full
+                                  rounded-lg border border-slate-600
+                                  bg-[#101827] px-4 py-3 text-sm
+                                  text-white placeholder:text-slate-500
+                                  focus:border-blue-500
+                                  focus:ring-blue-500">
+
+                </div>
+
+                <!-- Senha -->
+                <div>
+
+                    <label for="password"
+                           class="mb-2 block text-sm font-medium
+                                  text-slate-300">
+                        Senha
+                    </label>
+
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           autocomplete="current-password"
+                           placeholder="Digite sua senha"
+                           required
+                           class="taskflow-form-control block w-full
+                                  rounded-lg border border-slate-600
+                                  bg-[#101827] px-4 py-3 text-sm
+                                  text-white placeholder:text-slate-500
+                                  focus:border-blue-500
+                                  focus:ring-blue-500">
+
+                </div>
+
+                <!-- Entrar -->
+                <button type="submit"
+                        class="flex w-full items-center
+                               justify-center gap-2 rounded-lg
+                               bg-blue-600 px-4 py-3 text-sm
+                               font-semibold text-white
+                               transition hover:bg-blue-500">
+
+                    Entrar
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         class="h-4 w-4">
+
+                        <path d="M5 12h14"/>
+                        <path d="m12 5 7 7-7 7"/>
+
+                    </svg>
+
+                </button>
+
+            </form>
+
+        </section>
+
+        <!-- Rodapé simples -->
+        <footer class="mt-8 text-center">
+            <p class="text-xs text-slate-500">
+                Task Flow · Todos os direitos reservados.
+            </p>
+        </footer>
+
+    </div>
+
+</main>
+<th:block layout:fragment="scripts">
+
+    <script th:if="${notificacaoSA2 != null}"
+            th:inline="javascript">
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const notificacao = /*[[${notificacaoSA2}]]*/ null;
+
+            if (notificacao && typeof Swal !== "undefined") {
+
+                Swal.mixin({
+                    toast: true,
+                    position: "center-end",
+                    iconColor: "white",
+                    customClass: {
+                        popup: "colored-toast"
+                    },
+                    showConfirmButton: false,
+                    timer: notificacao.intervalo || 3000,
+                    timerProgressBar: true,
+                    grow: "row"
+                }).fire({
+                    icon: notificacao.tipo,
+                    title: notificacao.mensagem
+                });
+
+            }
+
+        });
+
+    </script>
+
+</th:block>
+</body>
+</html>

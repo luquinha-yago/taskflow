@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.SortDefault;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -32,8 +33,10 @@ import web.taskflow.common.enums.StatusTarefa;
 import web.taskflow.core.web.notification.NotificacaoSweetAlert2;
 import web.taskflow.core.web.notification.TipoNotificacaoSweetAlert2;
 import web.taskflow.core.web.pagination.PageWrapper;
+import web.taskflow.empresa.EmpresaService;
 import web.taskflow.funcionario.FuncionarioService;
 import web.taskflow.funcionario.dto.FuncionarioResponse;
+import web.taskflow.projeto.ControleAcesso;
 import web.taskflow.projeto.ProjetoService;
 import web.taskflow.projeto.dto.ProjetoResponse;
 import web.taskflow.tarefa.dto.TarefaCreateRequest;
@@ -49,24 +52,28 @@ public class TarefaController {
     private final ProjetoService projetoService;
     private final FuncionarioService funcionarioService;
     private final ComentarioService comentarioService;
+    private final EmpresaService empresaService;
 
     public TarefaController(TarefaService tarefaService,
                             ProjetoService projetoService,
                             FuncionarioService funcionarioService,
-                            ComentarioService comentarioService
+                            ComentarioService comentarioService,
+                            EmpresaService empresaService
     ) {
         this.tarefaService = tarefaService;
         this.projetoService = projetoService;
         this.funcionarioService = funcionarioService;
         this.comentarioService = comentarioService;
+        this.empresaService = empresaService;
     }
 
     @GetMapping("/cadastrar")
     public String abrirFormulario(@RequestParam("codigoProjeto") Long codigoProjeto,
                                   @RequestParam(value = "statusTarefa", required = false) StatusTarefa statusTarefa,
                                   Model model,
+                                  Authentication authentication,
                                   HtmxRequest htmxRequest) {
-        ProjetoResponse projeto = projetoService.buscarParaVisualizar(codigoProjeto);
+        ProjetoResponse projeto = projetoService.buscarParaVisualizar(codigoProjeto, authentication);
         TarefaCreateRequest request = new TarefaCreateRequest(
                 null, null, null, null,
                 statusTarefa != null ? statusTarefa : StatusTarefa.A_FAZER,
@@ -83,6 +90,7 @@ public class TarefaController {
                             BindingResult resultado,
                             Model model,
                             RedirectAttributes redirect,
+                            Authentication authentication,
                             HtmxRequest htmxRequest) {
         if (resultado.hasErrors()) {
             log.info("A tarefa para cadastrar não é válida.");
@@ -96,7 +104,7 @@ public class TarefaController {
             adicionarOpcoes(model);
             return htmxRequest.isHtmxRequest() ? "tarefas/create :: formulario" : "tarefas/create";
         } else {
-            tarefaService.salvar(form);
+            tarefaService.salvar(form, authentication);
             redirect.addFlashAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("Tarefa criada com sucesso!",
                             TipoNotificacaoSweetAlert2.SUCCESS, 4000));
@@ -114,21 +122,30 @@ public class TarefaController {
             Pageable pageable,
             Model model,
             HttpServletRequest request,
+            Authentication authentication,
             HtmxRequest htmxRequest) {
 
-        TarefaResponse tarefa = tarefaService.buscarParaVisualizar(codigo);
+        TarefaResponse tarefa = tarefaService.buscarParaVisualizar(codigo, authentication);
         ComentarioSearchRequest filtroComentarios = new ComentarioSearchRequest(
             filtro.dataHoraRegistroInicial(),
             filtro.dataHoraRegistroFinal(),
             filtro.codigoFuncionario(),
             filtro.nomeFuncionario()
         );
-        Page<ComentarioResponse> comentarios =
-                comentarioService.pesquisar(
-                        filtroComentarios,
-                        codigo,
-                        pageable
-                );
+        Page<ComentarioResponse> comentarios;
+        if (filtroComentarios.possuiPeriodoInvalido()) {
+            comentarios = Page.empty(pageable);
+            model.addAttribute("notificacaoSA2",
+                    new NotificacaoSweetAlert2("A data inicial não pode ser posterior à data final.",
+                            TipoNotificacaoSweetAlert2.WARNING, 4000));
+        } else {
+            comentarios = comentarioService.pesquisar(
+                    filtroComentarios,
+                    codigo,
+                    pageable,
+                    authentication
+            );
+        }
         log.info("Comentarios da tarefa {}: {}", codigo, comentarios.getContent());
         model.addAttribute("tarefa", tarefa);
         model.addAttribute(
@@ -148,8 +165,9 @@ public class TarefaController {
 
     @GetMapping("/{codigo}/editar")
     public String abrirEditar(@PathVariable("codigo") Long codigo, Model model,
+                              Authentication authentication,
                               HtmxRequest htmxRequest) {
-        TarefaUpdateRequest request = tarefaService.buscarParaEdicao(codigo);
+        TarefaUpdateRequest request = tarefaService.buscarParaEdicao(codigo, authentication);
         model.addAttribute("tarefaUpdateRequest", request);
         model.addAttribute("codigo", codigo);
         adicionarOpcoes(model);
@@ -162,6 +180,7 @@ public class TarefaController {
                          BindingResult resultado,
                          Model model,
                          RedirectAttributes redirect,
+                         Authentication authentication,
                          HtmxRequest htmxRequest) {
         if (resultado.hasErrors()) {
             log.info("A tarefa recebida para editar não é válida.");
@@ -176,7 +195,7 @@ public class TarefaController {
             adicionarOpcoes(model);
             return htmxRequest.isHtmxRequest() ? "tarefas/edit :: formulario" : "tarefas/edit";
         } else {
-            tarefaService.atualizar(codigo, request);
+            tarefaService.atualizar(codigo, request, authentication);
             redirect.addFlashAttribute("notificacaoSA2",
                     new NotificacaoSweetAlert2("Tarefa alterada com sucesso!",
                             TipoNotificacaoSweetAlert2.SUCCESS, 4000));
@@ -188,8 +207,11 @@ public class TarefaController {
     @DeleteMapping("/{codigo}")
     public String remover(@PathVariable("codigo") Long codigo,
                           RedirectAttributes redirect,
+                          Authentication authentication,
                           HtmxRequest htmxRequest) {
-        Long codigoProjeto = tarefaService.remover(codigo);
+        // Somente ADMIN e EMPRESA removem tarefas; o funcionário apenas cria e edita
+        ControleAcesso.exigirPapel(authentication, ControleAcesso.ADMIN, ControleAcesso.EMPRESA);
+        Long codigoProjeto = tarefaService.remover(codigo, authentication);
         redirect.addFlashAttribute("notificacaoSA2",
                 new NotificacaoSweetAlert2("Tarefa removida com sucesso!",
                         TipoNotificacaoSweetAlert2.SUCCESS, 4000));
@@ -198,8 +220,19 @@ public class TarefaController {
     }
 
     @GetMapping("/pesquisarfuncionario")
-    public String pesquisarFuncionario(String termoBusca, Model model) {
-        List<FuncionarioResponse> funcionarios = funcionarioService.buscarPeloNome(termoBusca);
+    public String pesquisarFuncionario(String termoBusca,
+                                       Authentication authentication,
+                                       Model model) {
+        // ADMIN busca em todas as empresas; EMPRESA e FUNCIONARIO somente na própria empresa.
+        // Mesmo assim, o TarefaService recusa um responsável de outra empresa que não a do projeto.
+        List<FuncionarioResponse> funcionarios;
+        if (ControleAcesso.isAdmin(authentication)) {
+            funcionarios = funcionarioService.buscarPeloNome(termoBusca);
+        } else {
+            funcionarios = empresaService.buscarCodigoEmpresaDoUsuarioLogado(authentication.getName())
+                    .map(codigoEmpresa -> funcionarioService.buscarPeloNomeEEmpresa(termoBusca, codigoEmpresa))
+                    .orElse(List.of());
+        }
         log.debug("Funcionários buscados: {}", funcionarios);
         model.addAttribute("funcionarios", funcionarios);
         return "funcionarios/list_li :: lista";
