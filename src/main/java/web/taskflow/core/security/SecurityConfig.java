@@ -41,8 +41,8 @@ public class SecurityConfig {
                 // Um usuário autenticado e com o papel ADMIN pode fazer requisições para
                 // essas URLs
                 // .requestMatchers("/vacinas/nova").hasRole("ADMIN")
-                .requestMatchers("/empresas/**").hasRole("ADMIN")
-                .requestMatchers("/departamentos/**","/funcionarios/**","/relatorios/**").hasAnyRole("ADMIN","EMPRESA")
+                .requestMatchers("/empresas/**","/relatorios/**").hasRole("ADMIN")
+                .requestMatchers("/departamentos/**","/funcionarios/**").hasAnyRole("ADMIN","EMPRESA")
                 // .requestMatchers("URL").hasAnyRole("ADMIN", // "USUARIO")
                 // .anyRequest().permitAll()) // Qualquer um pode acessar
                 //.requestMatchers("/inicio/**","/projetos/**", "/tarefas/**", "/comentarios/**").authenticated()) // Tem que logar para acessar
