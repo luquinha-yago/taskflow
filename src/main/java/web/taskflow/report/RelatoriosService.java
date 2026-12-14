@@ -11,7 +11,12 @@ public class RelatoriosService {
         this.jaspersoftUtil = jaspersoftUtil;
     }
 
-    public byte[] gerarRelatorioTodasVacinasLotes() {
-        return jaspersoftUtil.gerarRelatorio("/relatorios/TodasVacinasCompleto.jasper");
+    public byte[] gerarRelatorioCompletoTodasEmpresasEFuncionarios() {
+        return jaspersoftUtil.gerarRelatorio("/relatorios/TodasEmpresas.jasper");
     }
+
+    public byte[] gerarRelatorioCompletoTodosFuncionariosETarefas() {
+        return jaspersoftUtil.gerarRelatorio("/relatorios/TodosFuncionarios.jasper");
+    }
+    
 }

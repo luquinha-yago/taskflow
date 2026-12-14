@@ -8,7 +8,8 @@
   <th:block th:replace="~{components/menu-item-option :: menu-item-option(
       'Início',
       @{/inicio},
-      ~{::#inicio-icon}
+      ~{::#inicio-icon},
+      true
   )}"></th:block>
   
   <!-- Empresas -->
@@ -21,13 +22,15 @@
       <th:block th:replace="~{components/menu-item-option :: menu-item-option(
         'Cadastrar',
         @{/empresas/cadastrar},
-        ~{::#cadastrar-empresa-icon}
+        ~{::#cadastrar-empresa-icon},
+        true
     )}"></th:block>
 
       <th:block th:replace="~{components/menu-item-option :: menu-item-option(
         'Ver empresas',
         @{/empresas},
-        ~{::#visualizar-empresas-icon}
+        ~{::#visualizar-empresas-icon},
+        true
     )}"></th:block>
 
     </div>
@@ -43,13 +46,15 @@
       <th:block th:replace="~{components/menu-item-option :: menu-item-option(
         'Cadastrar',
         @{/departamentos/cadastrar},
-        ~{::#cadastrar-departamento-icon}
+        ~{::#cadastrar-departamento-icon},
+        true
     )}"></th:block>
 
       <th:block th:replace="~{components/menu-item-option :: menu-item-option(
         'Ver departamentos',
         @{/departamentos},
-        ~{::#visualizar-departamentos-icon}
+        ~{::#visualizar-departamentos-icon},
+        true
     )}"></th:block>
 
     </div>
@@ -65,13 +70,15 @@
       <th:block th:replace="~{components/menu-item-option :: menu-item-option(
         'Cadastrar',
         @{/funcionarios/cadastrar},
-        ~{::#cadastrar-funcionario-icon}
+        ~{::#cadastrar-funcionario-icon},
+        true
     )}"></th:block>
 
       <th:block th:replace="~{components/menu-item-option :: menu-item-option(
         'Ver funcionários',
         @{/funcionarios},
-        ~{::#visualizar-funcionarios-icon}
+        ~{::#visualizar-funcionarios-icon},
+        true
     )}"></th:block>
 
     </div>
@@ -89,21 +96,23 @@
         <th:block th:replace="~{components/menu-item-option :: menu-item-option(
           'Cadastrar',
           @{/projetos/cadastrar},
-          ~{::#cadastrar-projeto-icon}
+          ~{::#cadastrar-projeto-icon},
+          true
       )}"></th:block>
       </th:block>
 
       <th:block th:replace="~{components/menu-item-option :: menu-item-option(
         'Ver projetos',
         @{/projetos},
-        ~{::#visualizar-projeto-icon}
+        ~{::#visualizar-projeto-icon},
+        true
     )}"></th:block>
 
     </div>
   </div>
 
   <!-- Relatórios -->
-  <div sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_EMPRESA')" x-data="{ open: false }">
+  <div sec:authorize="hasRole('ROLE_ADMIN')" x-data="{ open: false }">
 
       <button th:replace="~{components/menu-item-button :: menu-item-button('Relatórios', ~{::#relatorios-icon})}">
       </button>
@@ -112,9 +121,17 @@
           class="ml-4 mt-1 space-y-1 border-l border-slate-700 pl-4">
 
           <th:block th:replace="~{components/menu-item-option :: menu-item-option(
-              'Visualizar relatórios',
-              @{/relatorios},
-              ~{::#visualizar-relatorios-icon}
+              'Relatório Empresas Completo',
+              @{/relatorios/empresascompleto},
+              ~{::#visualizar-relatorios-icon},
+              false
+          )}"></th:block>
+
+          <th:block th:replace="~{components/menu-item-option :: menu-item-option(
+              'Relatório Funcionários com suas Tarefas',
+              @{/relatorios/funcionariosetarefas},
+              ~{::#visualizar-relatorios-icon},
+              false
           )}"></th:block>
 
       </div>
