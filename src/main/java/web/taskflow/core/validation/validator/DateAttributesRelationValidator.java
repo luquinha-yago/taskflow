@@ -22,7 +22,7 @@ public class DateAttributesRelationValidator implements ConstraintValidator<Date
     }
 
     @Override
-    @SuppressWarnings({ "unchecked", "rawtypes" })
+    @SuppressWarnings({"unchecked"})
     public boolean isValid(final Object rootObject, final ConstraintValidatorContext ctx) {
         if (rootObject == null) {
             return true;
