@@ -27,6 +27,18 @@ public class UsuarioService {
         usuarioRepository.save(usuario);
     }
 
+    @Transactional
+    public void alterarSenha(String login, String novaSenha) {
+
+        Usuario usuario = usuarioRepository.findByLogin(login)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Usuário não encontrado."));
+
+        usuario.setSenha(passwordEncoder.encode(novaSenha));
+
+        usuarioRepository.save(usuario);
+    }
+
     private Usuario toEntity(UsuarioCreateRequest request) {
         Usuario usuario = new Usuario();
         usuario.setSenha(passwordEncoder.encode(request.senha()));
