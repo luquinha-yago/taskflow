@@ -13,4 +13,5 @@ public interface FuncionarioRepository
         public List<Funcionario> findTop10ByNomeContainingIgnoreCaseAndEmpresa_CodigoAndStatusOrderByNomeAsc(String nome,Long codigoEmpresa,Status status);
         public Optional<Funcionario> findByUsuarioLogin(String login);
         public boolean existsByCpfAndStatus(String cpf, Status ativo);
+        List<Funcionario> findAllByUsuario_CodigoIn(List<Long> codigosUsuarios);
 }
