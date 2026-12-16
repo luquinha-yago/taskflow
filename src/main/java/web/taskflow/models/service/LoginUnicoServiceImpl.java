@@ -5,11 +5,11 @@ import web.taskflow.models.usuario.UsuarioRepository;
 import web.taskflow.models.usuario.dto.UsuarioCreateRequest;
 
 @Service
-public class NomeUsuarioUnicoServiceImpl implements NomeUsuarioUnicoService {
+public class LoginUnicoServiceImpl implements LoginUnicoService {
 
     private final UsuarioRepository repositorio;
 
-    public NomeUsuarioUnicoServiceImpl(UsuarioRepository repositorio) {
+    public LoginUnicoServiceImpl(UsuarioRepository repositorio) {
         this.repositorio = repositorio;
     }
 
@@ -19,14 +19,14 @@ public class NomeUsuarioUnicoServiceImpl implements NomeUsuarioUnicoService {
             return true;
         }
 
-        String nomeUsuario = (String) value;
+        String login = (String) value;
 
         if (rootObject instanceof UsuarioCreateRequest) {
-            return !repositorio.existsByNomeUsuarioIgnoreCase(nomeUsuario);
+            return !repositorio.existsByNomeUsuarioIgnoreCase(login);
         }
 
         throw new UnsupportedOperationException(
-                "Validação de Nome de Usuário Único não suportada para o Record/Classe: "
+                "Validação de Login Único não suportada para o Record/Classe: "
                         + rootObject.getClass().getName());
     }
 }
