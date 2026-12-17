@@ -125,16 +125,29 @@ public class SecurityConfig {
      */
     private AuthenticationSuccessHandler successHandler() {
         return (request, response, authentication) -> {
-            String targetUrl = "/inicio"; // Default para login padrão
-            RequestCache requestCache = new HttpSessionRequestCache();
-            SavedRequest savedRequest = requestCache.getRequest(request, response);
-            if (savedRequest != null) {
-                targetUrl = savedRequest.getRedirectUrl();
-                requestCache.removeRequest(request, response); // Limpa o cache
+
+            // Verifica se o usuário está utilizando a senha inicial
+            String senhaInformada = request.getParameter("password");
+            String targetUrl;
+
+            if ("12345".equals(senhaInformada)) {
+                targetUrl = "/alterar-senha";
+            } else {
+                targetUrl = "/inicio";
+                RequestCache requestCache = new HttpSessionRequestCache();
+                SavedRequest savedRequest = requestCache.getRequest(request, response);
+
+                if (savedRequest != null) {
+                    targetUrl = savedRequest.getRedirectUrl();
+                    requestCache.removeRequest(request, response);
+                }
             }
             if ("true".equals(request.getHeader("HX-Request"))) {
-                String hxLocationPayload = String
-                        .format("{\"path\":\"%s\", \"target\":\"#main\", \"swap\":\"outerHTML\"}", targetUrl);
+
+                String hxLocationPayload = String.format(
+                        "{\"path\":\"%s\", \"target\":\"#main\", \"swap\":\"outerHTML\"}",
+                        targetUrl
+                );
                 response.addHeader("HX-Location", hxLocationPayload);
                 response.addHeader("HX-Trigger", "atualizarAuth");
                 response.setStatus(HttpServletResponse.SC_OK);

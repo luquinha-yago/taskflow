@@ -37,8 +37,17 @@ public class StrongPasswordValidator implements ConstraintValidator<StrongPasswo
     private String annotationMessage;
 
     private static final List<String> DEFAULT_FORBIDDEN = Arrays.asList(
-            "12345", "123456", "123456789", "password", "qwerty", "111111",
-            "12345678", "senha", "admin", "mudar123");
+        "111111",
+        "12345",
+        "123456",
+        "12345678",
+        "123456789",
+        "admin",
+        "mudar123",
+        "password",
+        "qwerty",
+        "senha"
+    );
 
     @Override
     public void initialize(StrongPassword constraintAnnotation) {

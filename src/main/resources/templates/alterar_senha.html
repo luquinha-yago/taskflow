@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/layoutautenticacao}">
+
+<head>
+    <title>Alterar senha</title>
+</head>
+
+<body>
+
+<main layout:fragment="conteudo"
+      class="flex min-h-screen items-center justify-center px-6 py-12">
+
+    <div class="w-full max-w-md">
+
+        <div class="mb-8 text-center">
+
+            <div class="mx-auto mb-4 flex h-16 w-16
+                        items-center justify-center rounded-2xl
+                        border border-blue-500/20 bg-blue-500/10">
+
+                <img th:src="@{/images/logo.png}"
+                     alt="Logo Taskflow"
+                     class="h-10 w-10 object-contain md:h-11 md:w-11" />
+
+            </div>
+
+            <h1 class="text-3xl font-bold tracking-tight text-white">
+                Task <span class="text-blue-400">Flow</span>
+            </h1>
+
+            <p class="mt-2 text-sm text-slate-400">
+                Gestão de tarefas e projetos
+            </p>
+
+        </div>
+
+        <section class="rounded-2xl border border-slate-700/80
+                        bg-[#172235] p-7 shadow-xl">
+
+            <div class="mb-7">
+
+                <div class="mb-4 flex h-11 w-11 items-center
+                            justify-center rounded-xl bg-amber-500/10
+                            text-amber-400">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         class="h-6 w-6">
+
+                        <rect x="3" y="11" width="18" height="11" rx="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+
+                    </svg>
+
+                </div>
+
+                <h2 class="text-xl font-semibold text-white">
+                    Crie sua nova senha
+                </h2>
+
+                <p class="mt-2 text-sm leading-relaxed text-slate-400">
+                    Sua conta está utilizando uma senha inicial.
+                    Para continuar utilizando o Taskflow, defina
+                    uma nova senha pessoal.
+                </p>
+
+            </div>
+
+           
+            <form th:action="@{/alterar-senha}"
+                th:object="${alterarSenhaRequest}"
+                method="post"
+                class="space-y-5">
+
+                <!-- Erros gerais -->
+                <div th:if="${#fields.hasGlobalErrors()}"
+                    class="rounded-lg border border-red-500/30
+                            bg-red-500/10 p-3">
+
+                    <p th:each="erro : ${#fields.globalErrors()}"
+                    th:text="${erro}"
+                    class="text-sm text-red-400">
+                    </p>
+
+                </div>
+
+                <!-- Nova senha -->
+                <div>
+
+                    <label for="senha"
+                        class="mb-2 block text-sm font-medium text-slate-300">
+                        Nova senha
+                    </label>
+
+                    <input type="password"
+                        th:field="*{senha}"
+                        autocomplete="new-password"
+                        placeholder="Digite sua nova senha"
+                        class="taskflow-form-control block w-full
+                                rounded-lg border border-slate-600
+                                bg-[#101827] px-4 py-3 text-sm
+                                text-white placeholder:text-slate-500
+                                focus:border-blue-500 focus:ring-blue-500"
+                        th:classappend="${#fields.hasErrors('senha')} ?
+                                'border-red-500 focus:border-red-500' : ''">
+
+                    <p th:if="${#fields.hasErrors('senha')}"
+                    th:errors="*{senha}"
+                    class="mt-2 text-sm text-red-400">
+                    </p>
+
+                </div>
+
+                <!-- Confirmar nova senha -->
+                <div>
+
+                    <label for="confirmarSenha"
+                        class="mb-2 block text-sm font-medium text-slate-300">
+                        Confirmar nova senha
+                    </label>
+
+                    <input type="password"
+                        th:field="*{confirmarSenha}"
+                        autocomplete="new-password"
+                        placeholder="Digite novamente sua nova senha"
+                        class="taskflow-form-control block w-full
+                                rounded-lg border border-slate-600
+                                bg-[#101827] px-4 py-3 text-sm
+                                text-white placeholder:text-slate-500
+                                focus:border-blue-500 focus:ring-blue-500"
+                        th:classappend="${#fields.hasErrors('confirmarSenha')} ?
+                                'border-red-500 focus:border-red-500' : ''">
+
+                    <p th:if="${#fields.hasErrors('confirmarSenha')}"
+                    th:errors="*{confirmarSenha}"
+                    class="mt-2 text-sm text-red-400">
+                    </p>
+
+                </div>
+
+                <!-- Botão -->
+                <button type="submit"
+                        class="flex w-full items-center justify-center
+                            gap-2 rounded-lg bg-blue-600 px-4 py-3
+                            text-sm font-semibold text-white
+                            transition hover:bg-blue-500">
+
+                    Alterar senha
+
+                </button>
+
+            </form>
+
+        </section>
+
+        <footer class="mt-8 text-center">
+            <p class="text-xs text-slate-500">
+                Task Flow · Todos os direitos reservados.
+            </p>
+        </footer>
+
+    </div>
+
+</main>
+
+</body>
+</html>
