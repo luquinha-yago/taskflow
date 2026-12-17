@@ -137,14 +137,26 @@
       </div>
   </div>
 
-  <!-- Conta -->
-  <div x-data="{ open: false }">
-    <button th:replace="~{components/menu-item-button :: menu-item-button('Conta', ~{::#conta-icon})}">
+  <!-- Usuário -->
+  <div sec:authorize="hasRole('ROLE_ADMIN')" x-data="{ open: false }">
+    <button th:replace="~{components/menu-item-button :: menu-item-button('Usuário', ~{::#usuario-icon})}">
     </button>
 
     <div x-show="open" x-cloak x-transition class="ml-5 mt-1 space-y-1 border-l border-slate-700 pl-4">
 
-      <!-- Futuramente: meu perfil, alterar senha e outras configurações -->
+        <th:block th:replace="~{components/menu-item-option :: menu-item-option(
+              'Cadastrar',
+              @{/usuarios/novo},
+              ~{::#cadastrar-usuario-icon},
+              true
+          )}"></th:block>
+
+        <th:block th:replace="~{components/menu-item-option :: menu-item-option(
+              'Ver Usuários',
+              @{/usuarios},
+              ~{::#visualizar-usuario-icon},
+              true
+          )}"></th:block>
 
     </div>
   </div>
@@ -347,11 +359,42 @@
 
 </svg>
 
-<!-- Conta -->
-<svg id="conta-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+<!-- Usuário -->
+<svg id="usuario-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0">
   <circle cx="12" cy="8" r="4" />
   <path d="M5 21a7 7 0 0 1 14 0" />
+</svg>
+
+<svg id="cadastrar-usuario-icon"
+     th:fragment="cadastrar-usuario-icon"
+     xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 24 24"
+     fill="none"
+     stroke="currentColor"
+     stroke-width="1.8"
+     stroke-linecap="round"
+     stroke-linejoin="round">
+
+    <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+
+    <circle cx="10" cy="7" r="4"/>
+
+    <path d="M19 8v6"/>
+    <path d="M16 11h6"/>
+</svg>
+
+<svg id="visualizar-usuario-icon"
+     th:fragment="visualizar-usuario-icon"
+     xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 24 24"
+     fill="none"
+     stroke="currentColor"
+     stroke-width="1.8"
+     stroke-linecap="round"
+     stroke-linejoin="round">
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+    <circle cx="12" cy="12" r="3"/>
 </svg>
 
 </html>

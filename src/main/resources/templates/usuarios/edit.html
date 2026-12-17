@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.thymeleaf.org"
+      layout:decorate="~{layout/layoutpadrao}">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Editar Usuário</title>
+</head>
+
+<body>
+
+    <main layout:fragment="conteudo"
+          th:fragment="formulario"
+          id="main"
+          class="flex flex-col w-full p-6 md:p-10">
+
+        <!-- Cabeçalho -->
+        <div th:replace="~{components/cabecalho-pagina :: cabecalho(
+            'Editar usuário',
+            'Atualize as informações da conta do usuário.',
+            null
+        )}"></div>
+
+        <!-- Formulário -->
+        <form th:hx-put="@{/usuarios/{codigo}(codigo=${codigo})}"
+              th:object="${usuarioUpdateRequest}"
+              class="w-full max-w-2xl">
+
+            <!-- Código -->
+            <div th:replace="~{components/forms :: campoEstatico(
+                textoLabel='Código',
+                textoExibicao=${codigo})}">
+            </div>
+
+            <!-- Nome completo -->
+            <div class="mt-5">
+                <div th:replace="~{components/forms :: inputTexto(
+                    textoLabel='Nome completo',
+                    nomeAtributo='nomeUsuario',
+                    isValidado=true
+                )}">
+                </div>
+            </div>
+
+            <!-- Login -->
+            <div class="mt-5">
+                <label class="block text-sm font-medium text-slate-300 mb-2">
+                    Login
+                </label>
+
+                <input type="text"
+                       th:value="${loginUsuario}"
+                       readonly
+                       class="w-full rounded-lg border border-slate-700
+                              bg-slate-800/70 px-4 py-3 text-slate-400
+                              cursor-not-allowed focus:outline-none" />
+
+                <p class="mt-2 text-xs text-slate-500">
+                    O login é utilizado para autenticação e não pode ser alterado.
+                </p>
+            </div>
+
+            <!-- Ações do formulário -->
+            <div class="flex flex-wrap gap-3 mt-8">
+
+                <button type="submit"
+                        class="px-5 py-3 rounded-lg bg-blue-600
+                               text-white font-medium hover:bg-blue-500 transition">
+                    Salvar alterações
+                </button>
+
+                <a th:hx-get="@{/usuarios}"
+                   hx-target="#main"
+                   hx-push-url="true"
+                   class="px-5 py-3 rounded-lg border border-slate-600
+                          text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                    Cancelar
+                </a>
+
+            </div>
+
+        </form>
+
+        <!-- Segurança da conta -->
+        <section class="w-full max-w-2xl mt-10">
+
+            <div class="border-t border-slate-800 pt-8">
+
+                <div class="flex items-start gap-3">
+
+                    <div class="flex h-11 w-11 shrink-0 items-center
+                                justify-center rounded-xl
+                                bg-amber-500/10 text-amber-400
+                                border border-amber-500/20">
+
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             class="h-5 w-5">
+                            <rect x="3" y="11" width="18" height="11" rx="2"/>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                            <path d="M12 15v3"/>
+                        </svg>
+
+                    </div>
+
+                    <div class="min-w-0">
+                        <h2 class="text-base font-semibold text-white">
+                            Segurança da conta
+                        </h2>
+
+                        <p class="mt-1 text-sm text-slate-400 leading-relaxed">
+                            Caso o usuário tenha esquecido sua senha,
+                            você poderá restaurá-la para a senha inicial do sistema.
+                        </p>
+                    </div>
+
+                </div>
+
+                <!-- Redefinição de senha -->
+                <div class="mt-5 rounded-xl border border-slate-700/80
+                            bg-slate-900/60 p-5">
+
+                    <div class="flex flex-col sm:flex-row
+                                sm:items-center sm:justify-between gap-4">
+
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-200">
+                                Redefinir senha
+                            </h3>
+
+                            <p class="mt-1 text-sm text-slate-400">
+                                A senha será restaurada para
+                                <span class="font-semibold text-slate-200">
+                                    12345
+                                </span>.
+                            </p>
+                        </div>
+
+                        <!-- Redefinir senha -->
+                        <button type="button"
+                                th:attr="hx-post=@{/usuarios/{codigo}/redefinir-senha(codigo=${codigo})}"
+                                hx-confirm="Tem certeza que deseja redefinir a senha deste usuário para 12345?"
+                                hx-target="#main"
+                                hx-swap="outerHTML"
+                                title="Redefinir senha"
+                                aria-label="Redefinir senha"
+                                class="inline-flex items-center justify-center gap-2
+                                    rounded-lg border border-amber-500/30
+                                    bg-amber-500/10 px-4 py-2
+                                    text-sm font-medium text-amber-400
+                                    transition hover:bg-amber-500/20">
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                class="h-4 w-4">
+                                <path d="M3 12a9 9 0 1 0 3-6.7"/>
+                                <path d="M3 4v5h5"/>
+                                <path d="M12 7v5l3 2"/>
+                            </svg>
+
+                            Redefinir senha
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
